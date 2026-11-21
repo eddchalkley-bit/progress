@@ -10,7 +10,7 @@ const hhmm = (h) => `${String(h).padStart(2, '0')}:00`;
 // Today's energy in plain terms: what you have, what you've used, and a rough pace for the rest of the day.
 // e = energyBudget(...) — worked out once in Today so the sleep card shows the same numbers.
 // Units are turned into "steps' worth" using today's step budget, so this card and the Steps tile agree.
-export default function EnergyCard({ e, onLogCrash, recovery, steps = null, now = new Date() }) {
+export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allowance = null, now = new Date() }) {
   if (!e.ready) {
     return (
       <section className="card energy">
@@ -64,7 +64,12 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, now 
   const unitWord = k ? 'steps’ worth' : 'energy units';
 
   const left = e.budget - e.used;
-  const max = Math.max(e.crashLine, e.used, e.budget, 1) * 1.12;
+  const usual = k && e.usualDay ? e.usualDay : e.usualDay || 0;      // your usual day's load, same units
+  const max = Math.max(e.crashLine, e.used, e.budget, usual, 1) * 1.12;
+  const showUsual = Math.abs(usual - e.budget) / max > 0.12 && Math.abs(usual - e.crashLine) / max > 0.12;
+  const stMax = Math.max(steps || 0, allowance || 0, 1) * 1.15;
+  const stepsOver = allowance != null && steps != null && steps > allowance;
+  const stepsNear = allowance != null && steps != null && !stepsOver && steps >= allowance * 0.85;
   const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
 
   // Rough pace: an even spread from 07:00 to 21:00, the same rule as the Steps tile.
@@ -92,26 +97,51 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, now 
         <span className={`t-pill ${e.status === 'green' ? 'good' : e.status === 'amber' ? 'warn' : 'bad'}`}>{STATUS[e.status]}</span>
       </div>
 
-      <div className="en-hero">
-        <div className="en-big">{headline}</div>
-        {e.status !== 'red' && e.used <= e.budget && <div className="en-cap">{unitWord} left in today’s budget</div>}
-      </div>
-
-      <div className="en-track" role="img" aria-label={`Used ${show(e.used)} of a ${show(e.budget)} ${unitWord} budget; crash line ${show(e.crashLine)}`}>
-        <div className="en-zone amber" style={{ left: pct(e.amberLine), width: `calc(${pct(e.crashLine)} - ${pct(e.amberLine)})` }} />
-        <div className="en-zone red" style={{ left: pct(e.crashLine) }} />
-        <div className="en-fill" style={{ width: pct(e.used) }}>
-          <div className="en-fill-stress" style={{ width: e.used ? `${(e.stress / e.used) * 100}%` : 0 }} />
+      {steps != null && (
+        <div className="en-block">
+          <div className="en-block-h">
+            <span>Steps today</span>
+            {allowance ? <span className={`t-pill ${stepsOver ? 'bad' : stepsNear ? 'warn' : 'good'}`}>{stepsOver ? 'Over allowance' : stepsNear ? 'Nearly there' : 'Within allowance'}</span> : null}
+          </div>
+          <div className="en-block-big">{fmt(steps)}<span className="unit"> steps</span></div>
+          {allowance ? (
+            <>
+              <div className="st-track" role="img" aria-label={`${fmt(steps)} steps of a ${fmt(allowance)} step allowance`}>
+                <div className={`st-fill ${stepsOver ? 'over' : ''}`} style={{ width: `${Math.min(100, (steps / stMax) * 100)}%` }} />
+                <div className="st-tick" style={{ left: `${(allowance / stMax) * 100}%` }} />
+              </div>
+              <div className="en-block-cap">
+                {stepsOver ? `${fmt(steps - allowance)} over today’s step allowance of about ${fmt(allowance)}` : `${fmt(allowance - steps)} left of today’s step allowance of about ${fmt(allowance)}`}
+              </div>
+            </>
+          ) : <div className="en-block-cap">A step allowance appears once Progress has learned your safe step level.</div>}
         </div>
-        {e.byNow != null && <div className="en-now" style={{ left: pct(e.byNow) }} />}
-        <div className="en-mark budget" style={{ left: pct(e.budget) }}><span>Budget</span></div>
-        <div className="en-mark crash" style={{ left: pct(e.crashLine) }}><span>Crash</span></div>
-      </div>
+      )}
 
-      <div className="en-labels">
-        <div><b>{show(e.used)}</b><span>Used so far</span></div>
-        <div><b>{show(e.budget)}</b><span>Today’s budget</span></div>
-        <div className="en-crash"><b>{show(e.crashLine)}</b><span>Crash line</span></div>
+      <div className="en-block">
+        <div className="en-block-h"><span>Whole day: steps, heart rate and stress</span></div>
+        <div className="en-block-big">{e.status === 'red' ? 'Rest for the rest of the day' : e.used > e.budget ? 'Over today’s budget' : show(left)}</div>
+        {e.status !== 'red' && e.used <= e.budget && <div className="en-block-cap">{unitWord} left in today’s budget</div>}
+        {e.status !== 'red' && e.used > e.budget && <div className="en-block-cap">{show(e.used - e.budget)} {unitWord} over, {show(e.crashLine - e.used > 0 ? e.crashLine - e.used : 0)} before your crash line</div>}
+
+        <div className="en-track" role="img" aria-label={`Used ${show(e.used)} of a ${show(e.budget)} ${unitWord} budget; usual day ${show(usual)}; crash line ${show(e.crashLine)}`}>
+          <div className="en-zone amber" style={{ left: pct(e.amberLine), width: `calc(${pct(e.crashLine)} - ${pct(e.amberLine)})` }} />
+          <div className="en-zone red" style={{ left: pct(e.crashLine) }} />
+          <div className="en-fill" style={{ width: pct(e.used) }}>
+            <div className="en-fill-stress" style={{ width: e.used ? `${(e.stress / e.used) * 100}%` : 0 }} />
+          </div>
+          {e.byNow != null && <div className="en-now" style={{ left: pct(e.byNow) }} />}
+          {usual > 0 && <div className="en-mark usual" style={{ left: pct(usual) }}>{showUsual && <span>Usual day</span>}</div>}
+          <div className="en-mark budget" style={{ left: pct(e.budget) }}><span>Budget</span></div>
+          <div className="en-mark crash" style={{ left: pct(e.crashLine) }}><span>Crash</span></div>
+        </div>
+
+        <div className="en-labels">
+          <div><b>{show(e.used)}</b><span>Used so far</span></div>
+          <div><b>{show(e.budget)}</b><span>Today’s budget</span></div>
+          {usual > 0 && <div><b>{show(usual)}</b><span>Your usual day</span></div>}
+          <div className="en-crash"><b>{show(e.crashLine)}</b><span>Crash line</span></div>
+        </div>
       </div>
 
       <div className="en-parts" aria-label="What today’s number is made of">
