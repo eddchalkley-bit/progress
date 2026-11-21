@@ -212,7 +212,7 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
 
       <Glance a={a} plan={plan} sleep={sleep} />
 
-      <EnergyCard e={energy} recovery={plan.recovery} onLogCrash={() => onCheckIn(undefined, 'evening')} />
+      <EnergyCard e={energy} recovery={plan.recovery} steps={t.steps} onLogCrash={() => onCheckIn(undefined, 'evening')} />
 
       <details className="more">
         <summary>

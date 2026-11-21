@@ -10,7 +10,7 @@ const hhmm = (h) => `${String(h).padStart(2, '0')}:00`;
 // Today's energy in plain terms: what you have, what you've used, and a rough pace for the rest of the day.
 // e = energyBudget(...) — worked out once in Today so the sleep card shows the same numbers.
 // Units are turned into "steps' worth" using today's step budget, so this card and the Steps tile agree.
-export default function EnergyCard({ e, onLogCrash, recovery, now = new Date() }) {
+export default function EnergyCard({ e, onLogCrash, recovery, steps = null, now = new Date() }) {
   if (!e.ready) {
     return (
       <section className="card energy">
@@ -114,6 +114,36 @@ export default function EnergyCard({ e, onLogCrash, recovery, now = new Date() }
         <div className="en-crash"><b>{show(e.crashLine)}</b><span>Crash line</span></div>
       </div>
 
+      <div className="en-parts" aria-label="What today’s number is made of">
+        <div className="en-parts-h">What’s in “used so far”</div>
+        <div className="en-part">
+          <i className="sw phys" />
+          <span>Movement<small>{steps != null ? `your ${fmt(steps)} steps plus other activity` : 'steps and other activity'}</small></span>
+          <b>{show(e.physical)}</b>
+        </div>
+        {e.hrStress > 0 && (
+          <div className="en-part">
+            <i className="sw stress" />
+            <span>Heart rate above your ceiling<small>{e.hrMin} min today</small></span>
+            <b>{show(e.hrStress)}</b>
+          </div>
+        )}
+        {e.checkinStress > 0 && (
+          <div className="en-part">
+            <i className="sw stress" />
+            <span>Stress and mental effort<small>from today’s check-in</small></span>
+            <b>{show(e.checkinStress)}</b>
+          </div>
+        )}
+        {e.rest > 0 && (
+          <div className="en-part">
+            <i className="sw rest" />
+            <span>Rest from napping<small>taken off</small></span>
+            <b>−{show(e.rest)}</b>
+          </div>
+        )}
+      </div>
+
       {(paceLine || marks.length > 0) && (
         <div className="en-guide">
           <span className="en-guide-k">A pace for the day</span>
@@ -127,7 +157,7 @@ export default function EnergyCard({ e, onLogCrash, recovery, now = new Date() }
       )}
 
       <p className="muted small en-foot">
-        {k ? 'Steps’ worth is a guide: your budget also counts other movement, stress and mental effort. ' : ''}
+        {k ? 'Steps’ worth is a way to put everything on one scale, so it will be higher than your step count when stress or other activity has been counted too. ' : ''}
         {e.carry > 0 && <>Today’s budget is {show(e.carry)} lower because the last two days were busy. </>}
         {e.potential < 1 && e.factor >= e.potential && <>It’s also lower after a short night{e.napLift > 0 ? ' (your nap won some back)' : ''}. </>}
         {e.factor < 1 && e.factor < e.potential && <>It’s set lower because of today’s status. </>}

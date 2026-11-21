@@ -35,14 +35,15 @@ export function napCredit(d, k = ENERGY) {
 }
 
 export function dayLoad(d, k = ENERGY) {
-  if (!d) return { physical: 0, stress: 0, rest: 0, total: 0, has: false };
+  if (!d) return { physical: 0, stress: 0, hrStress: 0, checkinStress: 0, rest: 0, total: 0, has: false };
   const physical = d.energy != null ? d.energy / k.kcalPerEU : d.steps != null ? d.steps / k.stepsPerEU : 0;
-  let stress = (d.hr_above_min ?? 0) * k.euPerMinAboveCeiling;
+  const hrStress = (d.hr_above_min ?? 0) * k.euPerMinAboveCeiling;
   const c = d.checkin;
-  if (c) stress += ((Number(c.stress) || 0) + (Number(c.mental) || 0)) * k.euPerCheckinPoint;
+  const checkinStress = c ? ((Number(c.stress) || 0) + (Number(c.mental) || 0)) * k.euPerCheckinPoint : 0;
+  const stress = hrStress + checkinStress;
   const has = d.energy != null || d.steps != null || d.hr_above_min != null;
   const rest = has ? Math.min(napCredit(d, k), physical + stress) : 0;   // rest can't take a day below zero
-  return { physical, stress, rest, total: physical + stress - rest, has };
+  return { physical, stress, hrStress, checkinStress, rest, total: physical + stress - rest, has };
 }
 
 // Steps' worth per energy unit: your learned safe steps vs a typical day's load. Uses your NORMAL day, not today's
@@ -110,7 +111,7 @@ export function energyBudget(a, factor = 1, frac = null, potential = 1, k = ENER
   const r = Math.round;
   return {
     ready: true,
-    used: r(used), physical: r(today.physical), stress: r(today.stress), rest: r(today.rest),
+    used: r(used), physical: r(today.physical), stress: r(today.stress), hrStress: r(today.hrStress), checkinStress: r(today.checkinStress), hrMin: Math.round(days[t]?.hr_above_min ?? 0), rest: r(today.rest),
     budget: r(budget), crashLine: r(crashLine), amberLine: r(amberLine),
     byNow: byNow != null ? r(byNow) : null,
     carry: r(carry), normal: r(baseline), factor, potential, potentialEU: r(Math.max(0, potentialEU)),
