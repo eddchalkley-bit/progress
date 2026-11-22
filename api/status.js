@@ -28,8 +28,34 @@ export default async function handler(req, res) {
     if (plan.tips[0]) extra.push(plan.tips[0].text);
     // ?format=card — the small summary Harbour shows on its Today screen
     if (req.query?.format === 'card') {
-      const { level, title, advice } = a.status;
-      return res.status(200).json({ level, title, advice, lines: extra, at: new Date().toISOString() });
+      const { level, title, advice, reasons } = a.status;
+      const t = a.days[a.days.length - 1] || {};
+      const k = energy.ready ? spu : null;                       // show energy in steps' worth when we can
+      const conv = (u) => (u == null ? null : k ? Math.round((u * k) / 100) * 100 : Math.round(u));
+      const restDay = energy.ready && energy.budget <= Math.max(3, 0.1 * (energy.normal || 0));
+      return res.status(200).json({
+        level, title, advice, reasons: reasons || [], lines: extra,
+        steps: {
+          today: t.steps ?? plan.steps ?? null,
+          usual: a.baseline?.steps != null ? Math.round(a.baseline.steps) : null,
+          allowance: plan.restDay || restDay ? null : plan.budget ?? null,
+          restDay: Boolean(plan.restDay || restDay),
+        },
+        energy: energy.ready ? {
+          unit: k ? 'steps' : 'units',
+          used: conv(energy.used), budget: conv(energy.budget), crashLine: conv(energy.crashLine),
+          usual: conv(energy.usualDay), byNow: conv(energy.byNow), status: energy.status,
+        } : null,
+        recovery: rec ? rec.score : null,
+        sleep: {
+          last: sleep.last?.sleep ?? null, need: sleep.need ?? null, score: sleep.score ?? null,
+          bedBy: sleep.targetBed != null ? fmtClock(sleep.targetBed) : null,
+        },
+        body: { rhr: t.rhr ?? null, rhrNormal: a.baseline?.rhr ?? null, hrv: t.hrv ?? null, hrvNormal: a.baseline?.hrv ?? null },
+        tips: (plan.tips || []).slice(0, 3).map((x) => x.text),
+        syncedAt: data.syncs?.[0]?.at ?? null,
+        at: new Date().toISOString(),
+      });
     }
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.status(200).send([a.statusText.split('\nBudget:')[0], ...extra].join('\n'));
