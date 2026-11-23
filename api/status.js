@@ -54,6 +54,18 @@ export default async function handler(req, res) {
         body: { rhr: t.rhr ?? null, rhrNormal: a.baseline?.rhr ?? null, hrv: t.hrv ?? null, hrvNormal: a.baseline?.hrv ?? null },
         tips: (plan.tips || []).slice(0, 3).map((x) => x.text),
         syncedAt: data.syncs?.[0]?.at ?? null,
+        // today's check-in, so Harbour can show what's due and prefill its form
+        checkin: (() => {
+          const c = t.checkin || {};
+          const pick = (keys) => Object.fromEntries(keys.map((k) => [k, c[k] ?? null]));
+          return {
+            date: t.date || null,
+            am: Boolean(c.am_at) || ['am_fatigue', 'am_mental_fatigue', 'am_brain_fog'].some((k) => c[k] != null),
+            pm: ['fatigue', 'mental_fatigue', 'brain_fog'].some((k) => c[k] != null),
+            values: pick(['am_fatigue', 'am_mental_fatigue', 'am_brain_fog', 'am_rested', 'fatigue', 'mental_fatigue', 'brain_fog',
+              'pem', 'phone_hours', 'laptop_hours', 'social', 'mental', 'stress', 'rests', 'food', 'notes']),
+          };
+        })(),
         at: new Date().toISOString(),
       });
     }
