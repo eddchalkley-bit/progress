@@ -30,7 +30,17 @@ export function todayModel(a, now = new Date()) {
   const sleep = analyseSleep(a);
   const raw = energyBudget(a, plan0.factor, plan0.hourFrac, sleep.potential, undefined, sleep.nap.verdict);
   const spu = stepsPerUnit(raw, plan0);
-  const plan = spu && plan0.budget ? dayPlan(a, now, { budgetCap: raw.budget * spu }) : plan0;
+  const plan0b = spu && plan0.budget ? dayPlan(a, now, { budgetCap: raw.budget * spu }) : plan0;
+  // On a rest day the step budget is the essentials allowance, not a normal budget.
+  let plan = plan0b;
+  if (raw.ready && raw.restDay && plan0b.budget) {
+    const steps = a.days[a.days.length - 1]?.steps ?? 0;
+    const left = plan0b.budget - steps;
+    const pace = left >= 0
+      ? { tone: 'ok', text: `About ${Math.round(left / 100) * 100} steps left for the essentials.` }
+      : { tone: 'warn', text: 'A little past the essentials. That’s fine for one day: rest where you can.' };
+    plan = { ...plan0b, restDay: true, pace };
+  }
   const usualDay = raw.ready ? raw.normal / (1 + ENERGY.carry1 + ENERGY.carry2) : null;
   const energy = { ...raw, napLift: sleep.napLift, stepsPerUnit: spu, usualDay };
   countStepsInBudget(energy, a.days[a.days.length - 1]?.steps, spu);

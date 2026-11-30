@@ -24,32 +24,70 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
     );
   }
 
-  // A rest day: carried-over load and/or a crash have used the budget up before you start. Showing
-  // "over budget" for a single unit would say you'd done too much; the honest message is "nothing to spend".
-  const restDay = e.budget <= Math.max(3, 0.1 * (e.normal || 0));
-  if (restDay) {
+  const k = e.stepsPerUnit;                                    // steps' worth per energy unit, or null
+  const show = (units) => (k ? fmt(Math.round((units * k) / 100) * 100) : fmt(units));
+  const unitWord = k ? 'steps’ worth' : 'energy units';
+
+  // A rest day: carried-over load used up the normal budget before you started. What's left is an essentials
+  // allowance (eating, washing, the basics), learned from your quietest days, so breakfast never reads as "over".
+  // The other half of the story is the carried-over load clearing, so rest shows up as progress.
+  if (e.restDay) {
     const phase = recovery?.active ? recovery.phases?.find((p) => p.id === recovery.phase)?.text : null;
+    const left = e.essentials - e.used;
+    const past = left < 0;
+    const max = Math.max(e.crashLine, e.used, e.essentials, 1) * 1.12;
+    const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
+    const clearedPct = e.carry > 0 ? Math.min(100, (e.cleared / e.carry) * 100) : 0;
     return (
-      <section className="card energy energy-amber" aria-labelledby="energy-h">
+      <section className={`card energy energy-${e.status === 'red' ? 'red' : 'amber'}`} aria-labelledby="energy-h">
         <div className="card-head">
           <h3 id="energy-h">Today’s energy</h3>
           <span className="t-pill warn">Rest day</span>
         </div>
         <div className="en-hero">
-          <div className="en-big">Nothing to spend today</div>
-          <div className="en-cap">{e.crashLine <= e.used ? 'The last two days have already taken you to your crash line, so rest is the priority.' : e.used <= 5 ? 'You’ve barely used any, which is exactly right.' : `You’ve used ${e.used} so far. Aim to keep it as low as you can.`}</div>
+          <div className="en-big">{e.status === 'red' ? 'Rest for the rest of the day' : past ? 'A little past the essentials' : 'Essentials only'}</div>
+          <div className="en-cap">
+            {e.status === 'red' ? 'You’re at your crash line, so rest is the priority.'
+              : e.atCrashLine ? 'The last two days took you close to your crash line. Keep to the basics and let it clear.'
+              : past ? 'That’s fine for one day. Rest where you can and it still clears.'
+              : `${show(left)} ${unitWord} left for eating, washing and the basics. Doing those isn’t going over.`}
+          </div>
         </div>
+
+        <div className="en-track" role="img" aria-label={`Used ${show(e.used)} of a ${show(e.essentials)} ${unitWord} essentials allowance; crash line ${show(e.crashLine)}`}>
+          <div className="en-zone amber" style={{ left: pct(e.amberLine), width: `calc(${pct(e.crashLine)} - ${pct(e.amberLine)})` }} />
+          <div className="en-zone red" style={{ left: pct(e.crashLine) }} />
+          <div className="en-fill" style={{ width: pct(e.used) }}>
+            <div className="en-fill-stress" style={{ width: e.used ? `${(e.stress / e.used) * 100}%` : 0 }} />
+          </div>
+          <div className="en-mark budget" style={{ left: pct(e.essentials) }}><span>Essentials</span></div>
+          <div className="en-mark crash" style={{ left: pct(e.crashLine) }}><span>Crash</span></div>
+        </div>
+
         <div className="en-labels">
-          <div><b>{e.used}</b><span>Used so far</span></div>
-          {e.crashLine > 0 && <div className="en-crash"><b>{e.crashLine}</b><span>Crash line</span></div>}
+          <div><b>{show(e.used)}</b><span>Used so far</span></div>
+          <div><b>{show(e.essentials)}</b><span>Essentials</span></div>
+          <div className="en-crash"><b>{show(e.crashLine)}</b><span>Crash line</span></div>
         </div>
+
+        {e.carry > 0 && (
+          <div className="en-block en-payback">
+            <div className="en-block-h"><span>Paying back the last two days</span></div>
+            <div className="st-track" role="img" aria-label={`About ${show(e.cleared)} of ${show(e.carry)} carried over clears by tomorrow`}>
+              <div className="st-fill" style={{ width: `${clearedPct}%` }} />
+            </div>
+            <div className="en-block-cap">
+              {show(e.carry)} carried over into today. {past ? 'Resting from here' : 'Keep to the essentials and'} about {show(e.cleared)} of it clears by tomorrow.
+            </div>
+          </div>
+        )}
+
         <div className="en-guide">
           <span className="en-guide-k">Today</span>
           <p>{phase || 'Keep to the essentials: short, seated tasks with a rest in between, and keep screens, conversation and decisions light.'}</p>
         </div>
         <p className="muted small en-foot">
-          {e.carry > 0 && <>The last two days were busy, which used up today’s budget before you started (about {e.carry} units carried over). </>}
-          {recovery?.active && <>You’re in a crash, so recovery comes first. </>}
+          The essentials allowance is learned from your quietest days. {recovery?.active && <>You’re in a crash, so recovery comes first. </>}
           {e.rest > 0 && <>Your nap counts as rest. </>}
           {e.learned
             ? `The crash line is learned from your last ${e.crashesLogged} crashes.`
@@ -59,9 +97,6 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
     );
   }
 
-  const k = e.stepsPerUnit;                                    // steps' worth per energy unit, or null
-  const show = (units) => (k ? fmt(Math.round((units * k) / 100) * 100) : fmt(units));
-  const unitWord = k ? 'steps’ worth' : 'energy units';
 
   const left = e.budget - e.used;
   const usual = k && e.usualDay ? e.usualDay : e.usualDay || 0;      // your usual day's load, same units

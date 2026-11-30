@@ -63,12 +63,14 @@ function HeroMeter({ e, recovery }) {
   const k = e.stepsPerUnit;
   const show = (u) => (k ? fmt(Math.round((u * k) / 100) * 100) : fmt(u));
   const word = k ? 'steps’ worth' : 'energy units';
-  const restDay = e.budget <= Math.max(3, 0.1 * (e.normal || 0));
-  if (restDay || recovery?.active) {
+  if (e.restDay || recovery?.active) {
+    const left = e.essentials - e.used;
     return (
       <div className="hm">
         <div className="hm-big">Rest day</div>
-        <div className="hm-cap">Nothing to spend today. Used so far: {show(e.used)} {word}.</div>
+        <div className="hm-cap">{left >= 0
+          ? `Essentials only: ${show(left)} ${word} left for eating, washing and the basics.`
+          : `A little past the essentials (${show(e.used)} used). Rest where you can.`}</div>
       </div>
     );
   }
@@ -212,7 +214,7 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
 
       <Glance a={a} plan={plan} sleep={sleep} />
 
-      <EnergyCard e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.restDay ? null : plan.budget} onLogCrash={() => onCheckIn(undefined, 'evening')} />
+      <EnergyCard e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.budget} onLogCrash={() => onCheckIn(undefined, 'evening')} />
 
       <details className="more">
         <summary>
@@ -257,7 +259,7 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
           <section className="card plan">
             <div className="card-head">
               <h3>Today’s plan</h3>
-              {plan.budget && plan.factor < 1 && <span className="muted small">{Math.round(plan.factor * 100)}% of your usual budget</span>}
+              {plan.restDay && plan.budget ? <span className="t-pill warn">Rest day</span> : plan.budget && plan.factor < 1 && <span className="muted small">{Math.round(plan.factor * 100)}% of your usual budget</span>}
             </div>
             {plan.budget ? (
               <>
@@ -269,7 +271,7 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
                 </div>
                 <div className="plan-scale">
                   {plan.hourFrac > 0.05 && plan.hourFrac < 1 ? <span><i className="dot-now" />Even pace by now: ~{fmt(plan.byNow)}</span> : <span />}
-                  <span><i className="dot-limit" />Today’s budget</span>
+                  <span><i className="dot-limit" />{plan.restDay ? 'Essentials allowance' : 'Today’s budget'}</span>
                 </div>
                 {plan.pace && <p className={`pace ${plan.pace.tone}`}>{plan.pace.text}</p>}
               </>
@@ -364,8 +366,8 @@ function Glance({ a, plan, sleep: sl }) {
   const steps = t.steps;
   let stepTone = '', stepNote = b.steps ? `Usually ~${fmtK(b.steps)}` : 'So far today';
   if (plan.restDay) {
-    stepNote = 'Rest day · no budget';
-    stepTone = 'warn';
+    stepNote = plan.budget ? `Rest day · ~${fmtK(plan.budget)} essentials` : 'Rest day · essentials only';
+    stepTone = plan.budget && steps > plan.budget ? 'warn' : 'ok';
   } else if (plan.budget) {
     stepNote = `of ~${fmtK(plan.budget)} budget`;
     stepTone = steps > plan.budget ? 'bad' : plan.pace?.tone === 'warn' ? 'warn' : 'ok';
