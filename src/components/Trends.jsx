@@ -19,24 +19,59 @@ function Delta({ cur, prev, fmt, goodWhen, unit = '' }) {
   return <span className={`tr-delta ${cls}`}>{arrow} {same ? 'same as before' : `${good ? 'better' : 'worse'} than before`}</span>;
 }
 
-function Strip({ title, note, days, flags, value, max, min = 0, tone, target, fmtVal, last }) {
+// `target` is either one number (a flat line) or a per-day array (a stepped line), so each day
+// can be drawn against the usual it was actually judged by. `band` shades a range around it.
+function Strip({ title, note, days, flags, value, max, min = 0, tone, target, band, fmtVal, ticks, last, H = 78 }) {
   const n = days.length;
-  const slot = (W - PAD * 2) / n;
-  const bw = Math.max(1.5, Math.min(14, slot * 0.68));
-  const H = 78, top = 6, base = H - 6;
+  const LAB = ticks ? 22 : 0;
+  const x0 = PAD + LAB, span = W - PAD - x0;
+  const slot = span / n;
+  const bw = Math.max(2, Math.min(14, slot * 0.7));
+  const top = 8, base = H - 8;
   const vals = days.map(value);
   const y = (v) => base - ((Math.min(max, Math.max(min, v)) - min) / (max - min)) * (base - top);
-  const x = (i) => PAD + slot * i + slot / 2;
+  const x = (i) => x0 + slot * i + slot / 2;
+  const tAt = (i) => (Array.isArray(target) ? target[i] : target);
+  // Stepped path through each day's target, broken where there isn't one.
+  const path = (get) => {
+    let d = '', open = false;
+    for (let i = 0; i < n; i++) {
+      const v = get(i);
+      if (v == null) { open = false; continue; }
+      const xa = x0 + slot * i, xb = xa + slot, yy = y(v);
+      d += open ? `L${xa},${yy}L${xb},${yy}` : `M${xa},${yy}L${xb},${yy}`;
+      open = true;
+    }
+    return d;
+  };
+  const bandPath = () => {
+    if (!band) return '';
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const t = tAt(i);
+      if (t == null) continue;
+      const lo = y(Math.max(min, t - band)), hi = y(Math.min(max, t + band));
+      d += `M${x0 + slot * i},${hi}H${x0 + slot * (i + 1)}V${lo}H${x0 + slot * i}Z`;
+    }
+    return d;
+  };
   return (
     <section className="card tr-strip">
       <div className="card-head"><h3>{title}</h3><span className="tr-last">{last}</span></div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} over the last ${n} days. ${note}`}>
         {flags.map((f, i) => f ? <rect key={`c${i}`} className="tr-crash" x={x(i) - slot / 2} y={0} width={slot} height={H} /> : null)}
-        <line className="tr-base" x1={PAD} x2={W - PAD} y1={base} y2={base} />
-        {target != null && <line className="tr-target" x1={PAD} x2={W - PAD} y1={y(target)} y2={y(target)} />}
-        {vals.map((v, i) => v == null ? null : (
-          <rect key={i} className={`tr-bar ${tone(v, i)}`} x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(2, base - y(v))} rx={Math.min(3, bw / 2)} />
+        {ticks && ticks.map((t) => (
+          <g key={`t${t}`}>
+            <line className="tr-grid" x1={x0} x2={W - PAD} y1={y(t)} y2={y(t)} />
+            <text className="tr-tick" x={x0 - 5} y={y(t) + 3.5} textAnchor="end">{fmtVal ? fmtVal(t) : t}</text>
+          </g>
         ))}
+        {band && <path className="tr-band" d={bandPath()} />}
+        <line className="tr-base" x1={x0} x2={W - PAD} y1={base} y2={base} />
+        {vals.map((v, i) => v == null ? null : (
+          <rect key={i} className={`tr-bar ${tone(v, i)}`} x={x(i) - bw / 2} y={y(v)} width={bw} height={Math.max(2.5, base - y(v))} rx={Math.min(3, bw / 2)} />
+        ))}
+        {target != null && <path className="tr-target" d={path(tAt)} fill="none" />}
       </svg>
       <p className="muted small tr-note">{note}</p>
     </section>
@@ -55,17 +90,29 @@ export default function Trends({ a }) {
   const prevFlags = prev.map((_, i) => Boolean(flagsAll[Math.max(0, total - 2 * n) + i]));
   const b = a.baseline;
   const enough = n >= 7;
+  // Each day is judged against its own usual at the time (the calm-day baseline, crash days
+  // left out), the same rule the crash detector and the 4-week blocks use. Falls back to
+  // today's usual where a day has none.
+  const sbAll = a.symBase || [];
+  const usualAt = (idx) => sbAll[idx] ?? b.symptom;
+  const curStart = total - n, prevStart = Math.max(0, total - 2 * n);
+  const curUsual = cur.map((_, i) => usualAt(curStart + i));
+  const prevUsual = prev.map((_, i) => usualAt(prevStart + i));
 
   const crashes = curFlags.filter(Boolean).length;
   const crashesPrev = prev.length >= Math.min(n, 7) ? prevFlags.filter(Boolean).length : null;
   const sym = avg(cur.map((d) => d.symptom)), symPrev = avg(prev.map((d) => d.symptom));
   const sleep = avg(cur.map((d) => d.sleep_min)), sleepPrev = avg(prev.map((d) => d.sleep_min));
   const hrv = avg(cur.map((d) => d.hrv)), hrvPrev = avg(prev.map((d) => d.hrv));
-  const steady = (ds, fl) => {
-    const logged = ds.map((d, i) => ({ d, f: fl[i] })).filter((x) => x.d.symptom != null);
-    return logged.length ? logged.filter((x) => !x.f && (b.symptom == null || x.d.symptom <= b.symptom + 1)).length / logged.length : null;
+  const steady = (ds, fl, us) => {
+    const logged = ds.map((d, i) => ({ d, f: fl[i], u: us[i] })).filter((x) => x.d.symptom != null && x.u != null);
+    return logged.length ? logged.filter((x) => !x.f && x.d.symptom <= x.u + 1).length / logged.length : null;
   };
-  const st = steady(cur, curFlags), stPrev = prev.length ? steady(prev, prevFlags) : null;
+  const st = steady(cur, curFlags, curUsual), stPrev = prev.length ? steady(prev, prevFlags, prevUsual) : null;
+  // Symptom scale: zoom to the data instead of the full 0–10, so a 1–2 day isn't a sliver.
+  const symPeak = Math.max(0, ...cur.map((d) => d.symptom ?? 0), ...curUsual.map((u) => (u ?? 0) + 1));
+  const symMax = Math.min(10, Math.max(4, Math.ceil(symPeak + 0.5)));
+  const symTicks = symMax <= 5 ? [0, 1, 2, 3, 4, 5].filter((t) => t <= symMax) : [0, 2, 4, 6, 8, 10].filter((t) => t <= symMax);
   const pct = (v) => (v == null ? '–' : `${Math.round(v * 100)}%`);
 
   if (total < 5) return null;
@@ -107,9 +154,10 @@ export default function Trends({ a }) {
         <p className="muted small tr-foot">Steady means no crash and symptoms within a point of your usual. With long COVID, progress is slow and uneven, so fewer crash days and more steady days matter more than doing more.</p>
       </section>
 
-      <Strip title="Symptoms" note="Average of your logged symptoms each day. Lower is better. Orange days were worse than usual; the line is your usual."
-        days={cur} flags={curFlags} value={(d) => d.symptom} max={10} target={b.symptom}
-        tone={(v) => (b.symptom != null && v > b.symptom + 1 ? 'warn' : 'on')} last={lastVal('symptom', (v) => `${v.toFixed(1)} today`)} />
+      <Strip title="Symptoms" H={150}
+        note="Average of your logged symptoms each day (0–10, lower is better). The line is your usual at the time and the shaded band is within a point of it. Orange days were above the band."
+        days={cur} flags={curFlags} value={(d) => d.symptom} max={symMax} ticks={symTicks} target={curUsual} band={1}
+        tone={(v, i) => (curUsual[i] != null && v > curUsual[i] + 1 ? 'warn' : 'on')} last={lastVal('symptom', (v) => `${v.toFixed(1)} today`)} />
       <Strip title="Sleep" note="Hours asleep each night. Orange nights were well under your usual."
         days={cur} flags={curFlags} value={(d) => (d.sleep_min != null ? d.sleep_min / 60 : null)} max={10} target={b.sleep != null ? b.sleep / 60 : null}
         tone={(v) => (b.sleep != null && v * 60 < b.sleep * 0.85 ? 'warn' : 'on')} last={lastVal('sleep_min', (v) => fmtMinutes(v))} />

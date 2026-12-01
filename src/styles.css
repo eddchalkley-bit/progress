@@ -962,10 +962,13 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 .tr-last { font-size: 14px; font-weight: 600; color: var(--muted); }
 .tr-crash { fill: var(--red); opacity: 0.12; }
 .tr-base { stroke: var(--line); stroke-width: 1; }
-.tr-target { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 0; opacity: 0.7; }
+.tr-target { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 0; opacity: 0.7; fill: none; }
 .tr-bar.on { fill: var(--accent-2); }
 .tr-bar.warn { fill: var(--sun); }
 .tr-note { margin: 8px 0 0; }
+.tr-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.tr-tick { font-size: 10px; fill: var(--muted); font-family: inherit; }
+.tr-band { fill: var(--accent-2); opacity: 0.1; }
 
 /* Check-in */
 .log-intro { margin: 0 0 6px; }
