@@ -1,4 +1,5 @@
 import PageHeader from './PageHeader.jsx';
+import { getTheme, setTheme } from '../lib/theme.js';
 import { AboutCard } from './Welcome.jsx';
 import { useState } from 'react';
 import { CopyIcon, WatchIcon } from './Icons.jsx';
@@ -171,6 +172,8 @@ export default function Settings({ token, onToken, session, account, onSignOut, 
   return (
     <div className="screen">
       <PageHeader eyebrow="Connection & setup" title="Settings" />
+
+      <Appearance />
 
       {!demoOnly && session && (
         <AccountCard session={session} account={account} legacyToken={token} onSignOut={onSignOut} syncToken={syncToken} onSyncToken={setSyncToken} demo={demo} onDemo={onDemo} />
@@ -356,5 +359,21 @@ export default function Settings({ token, onToken, session, account, onSignOut, 
 
       <p className="muted small center">Progress v0.1 · not a medical device</p>
     </div>
+  );
+}
+
+function Appearance() {
+  const [theme, setT] = useState(getTheme());
+  const pick = (t) => { setT(t); setTheme(t); };
+  return (
+    <section className="card">
+      <div className="card-head"><h3>Appearance</h3></div>
+      <div className="segmented three" role="radiogroup" aria-label="Appearance">
+        {[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([id, label]) => (
+          <button key={id} role="radio" aria-checked={theme === id} className={theme === id ? 'on' : ''} onClick={() => pick(id)}>{label}</button>
+        ))}
+      </div>
+      <p className="muted small">Dark is gentler if bright screens bother you, or for checking in at night.</p>
+    </section>
   );
 }

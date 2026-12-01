@@ -1,56 +1,66 @@
 /* =====================================================================
-   Progress design system v3 — "Clear sky"
-   Fresh blue on white. Blue = within budget / physical effort, pink = mental
-   and social load. Status colours (good / near / over) are reserved for state
-   and always travel with a word. Chart colours checked with the data-viz
-   validator in light and dark.
+   Progress design system v4 — "Still water"
+   Built from research on designing for energy-limiting illness (ME/CFS, long covid):
+   - Calm, low-arousal colour: muted ocean blue and sea green rather than electric blue;
+     red is softened to terracotta and kept for real warnings (red raises arousal and anxiety).
+   - Light sensitivity is common, so surfaces are warm paper rather than blue-white glare,
+     and dark mode is a first-class, dimmer theme the person can choose in Settings.
+   - Colour is never the only signal: every status carries a word and a shape
+     (circle = steady, diamond = careful, triangle = rest), for red–green colour blindness.
+   - Data colours (blue = physical, rose = mental/social, green = rest) were checked with
+     the colour-vision validator in light and dark.
    ===================================================================== */
 :root {
-  --bg: #F2F6FC; --bg-wash: #F2F6FC; --surface: #FFFFFF; --raised: #F7FAFE;
-  --ink: #0F1E3D; --muted: #55668A; --line: #DCE5F3; --soft: #E8EFFA;
-  --accent: #2563EB; --accent-2: #2563EB; --accent-ink: #FFFFFF;
-  --violet: #D6409F; --violet-bg: #FBE6F3; --lilac: #D6409F;
-  --sun: #F5A524; --sun-bg: #FFF1D6;
-  --green: #12804F; --green-bg: #DDF4E8;
-  --amber: #C25A00; --amber-bg: #FFEBCB;
-  --red: #C42F42; --red-bg: #FDE4E7;
-  --blue-bg: #E3EDFD; --bar: #CBD9F2; --band: #DCE8FC; --on: #8FB4F7;
-  --hero: #1D4ED8; --hero-amber: #FFB629; --hero-red: #E0384B; --hero-recovery: #4338CA; --hero-build: #4A6491;
-  --hero-ink: #FFFFFF; --hero-muted: rgba(255,255,255,0.82); --hero-line: rgba(255,255,255,0.28);
+  --bg: #F4F2ED; --bg-wash: #F4F2ED; --surface: #FFFEFB; --raised: #FAF8F4;
+  --ink: #18242B; --muted: #5A6670; --line: #E3DFD6; --soft: #EEEAE2;
+  --accent: #1E6FA8; --accent-2: #1E6FA8; --accent-ink: #FFFFFF;
+  --violet: #D0709A; --violet-bg: #F8E6EE; --lilac: #D0709A;
+  --sun: #D9A23A; --sun-bg: #FAEFD7;
+  --green: #2A7350; --green-bg: #E2F1E6;
+  --amber: #9A5B0C; --amber-bg: #F9EBD3;
+  --red: #B0443A; --red-bg: #F7E2DE;
+  --blue-bg: #E4EDF5; --bar: #D5DDE2; --band: #DDE8F2; --on: #8DB4D6;
+  --hero: #1B4F72; --hero-2: #26688F; --hero-amber: #EDC46B; --hero-amber-2: #F3D58F; --hero-red: #A9473E; --hero-red-2: #BC5A4F;
+  --hero-recovery: #3E4B7E; --hero-recovery-2: #52609A; --hero-build: #4D6170; --hero-build-2: #617786;
+  --hero-ink: #FFFFFF; --hero-muted: rgba(255,255,255,0.84); --hero-line: rgba(255,255,255,0.26);
   --radius: 20px; --radius-sm: 14px; --track: 10px; --track-lg: 14px;
-  --tab-bg: rgba(255,255,255,0.92);
-  --shadow: 0 1px 2px rgba(15,30,61,0.05), 0 6px 18px rgba(15,30,61,0.05);
-  --shadow-lift: 0 6px 16px rgba(37,99,235,0.28);
+  --tab-bg: rgba(255,254,251,0.9);
+  --shadow: 0 1px 2px rgba(48,40,28,0.05), 0 8px 24px rgba(48,40,28,0.05);
+  --shadow-lift: 0 6px 18px rgba(30,111,168,0.24);
   --display: "Bricolage Grotesque", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --body: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0B1220; --bg-wash: #0B1220; --surface: #131C30; --raised: #18233B;
-    --ink: #E8EEFB; --muted: #94A5C6; --line: #243252; --soft: #1B2842;
-    --accent: #6EA6FF; --accent-2: #4A8CF2; --accent-ink: #08142E;
-    --violet: #D8559F; --violet-bg: #3A1D33; --lilac: #D8559F;
-    --sun: #F5B64A; --sun-bg: #3A2D12;
-    --green: #5FD39A; --green-bg: #123325; --amber: #F2A33A; --amber-bg: #3A2A0E; --red: #FF8A9B; --red-bg: #42202A;
-    --blue-bg: #172648; --bar: #2A3B60; --band: #1A2C52; --on: #355C9E;
-    --hero: #1E40AF; --hero-amber: #FFB629; --hero-red: #D6404F; --hero-recovery: #4338CA; --hero-build: #34507D;
-    --tab-bg: rgba(19,28,48,0.92);
-    --shadow: 0 1px 2px rgba(0,0,0,0.3); --shadow-lift: 0 6px 16px rgba(0,0,0,0.4);
+    --bg: #0E1413; --bg-wash: #0E1413; --surface: #18211F; --raised: #1D2725;
+    --ink: #E4E9E5; --muted: #9BA8A4; --line: #2A3532; --soft: #212C2A;
+    --accent: #4C95D4; --accent-2: #4C95D4; --accent-ink: #0B1620;
+    --violet: #D47CA4; --violet-bg: #3A2230; --lilac: #D47CA4;
+    --sun: #E2B357; --sun-bg: #3A2F16;
+    --green: #6CC593; --green-bg: #173326; --amber: #E3A24A; --amber-bg: #3A2B12; --red: #F0907F; --red-bg: #40231F;
+    --blue-bg: #182A3A; --bar: #2A3A44; --band: #1C2F40; --on: #35597A;
+    --hero: #183F5C; --hero-2: #1F4F70; --hero-amber: #D9B25E; --hero-amber-2: #E2C27A; --hero-red: #8E3D35; --hero-red-2: #A04A41;
+    --hero-recovery: #353F6E; --hero-recovery-2: #434F84; --hero-build: #3A4C57; --hero-build-2: #485D6A;
+    --hero-ink: #EEF2F0; --hero-muted: rgba(238,242,240,0.8);
+    --tab-bg: rgba(24,33,31,0.9);
+    --shadow: 0 1px 2px rgba(0,0,0,0.35); --shadow-lift: 0 6px 16px rgba(0,0,0,0.45);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0B1220; --bg-wash: #0B1220; --surface: #131C30; --raised: #18233B;
-  --ink: #E8EEFB; --muted: #94A5C6; --line: #243252; --soft: #1B2842;
-  --accent: #6EA6FF; --accent-2: #4A8CF2; --accent-ink: #08142E;
-  --violet: #D8559F; --violet-bg: #3A1D33; --lilac: #D8559F;
-  --sun: #F5B64A; --sun-bg: #3A2D12;
-  --green: #5FD39A; --green-bg: #123325; --amber: #F2A33A; --amber-bg: #3A2A0E; --red: #FF8A9B; --red-bg: #42202A;
-  --blue-bg: #172648; --bar: #2A3B60; --band: #1A2C52; --on: #355C9E;
-  --hero: #1E40AF; --hero-amber: #FFB629; --hero-red: #D6404F; --hero-recovery: #4338CA; --hero-build: #34507D;
-  --tab-bg: rgba(19,28,48,0.92);
-  --shadow: 0 1px 2px rgba(0,0,0,0.3); --shadow-lift: 0 6px 16px rgba(0,0,0,0.4);
+  --bg: #0E1413; --bg-wash: #0E1413; --surface: #18211F; --raised: #1D2725;
+  --ink: #E4E9E5; --muted: #9BA8A4; --line: #2A3532; --soft: #212C2A;
+  --accent: #4C95D4; --accent-2: #4C95D4; --accent-ink: #0B1620;
+  --violet: #D47CA4; --violet-bg: #3A2230; --lilac: #D47CA4;
+  --sun: #E2B357; --sun-bg: #3A2F16;
+  --green: #6CC593; --green-bg: #173326; --amber: #E3A24A; --amber-bg: #3A2B12; --red: #F0907F; --red-bg: #40231F;
+  --blue-bg: #182A3A; --bar: #2A3A44; --band: #1C2F40; --on: #35597A;
+  --hero: #183F5C; --hero-2: #1F4F70; --hero-amber: #D9B25E; --hero-amber-2: #E2C27A; --hero-red: #8E3D35; --hero-red-2: #A04A41;
+  --hero-recovery: #353F6E; --hero-recovery-2: #434F84; --hero-build: #3A4C57; --hero-build-2: #485D6A;
+  --hero-ink: #EEF2F0; --hero-muted: rgba(238,242,240,0.8);
+  --tab-bg: rgba(24,33,31,0.9);
+  --shadow: 0 1px 2px rgba(0,0,0,0.35); --shadow-lift: 0 6px 16px rgba(0,0,0,0.45);
   color-scheme: dark;
 }
 
@@ -719,11 +729,12 @@ h1, h2, .big, .tcard-value, .kv-grid strong, .signal-value, .stepper-val, .g-val
 .flag-banner { border-radius: var(--radius-sm); }
 
 /* Hero: the one bold element. Blue = fine, bright yellow = near the limit, red = over, indigo = recovering. */
-.status { position: relative; overflow: hidden; border: 0; border-radius: 24px; padding: 22px; box-shadow: none; background: var(--hero); color: var(--hero-ink); }
-.status-amber { background: var(--hero-amber); --hero-ink: #14213D; --hero-muted: rgba(20,33,61,0.82); --hero-line: rgba(20,33,61,0.2); }
-.status-red { background: var(--hero-red); }
-.status-recovery { background: var(--hero-recovery); }
-.status-building { background: var(--hero-build); }
+.status { position: relative; overflow: hidden; border: 0; border-radius: 26px; padding: 24px 22px 22px; box-shadow: 0 10px 30px -12px rgba(27,79,114,0.45); color: var(--hero-ink);
+  background: radial-gradient(120% 90% at 100% 0%, var(--hero-2) 0%, transparent 60%), var(--hero); }
+.status-amber { --hero: var(--hero-amber); --hero-2: var(--hero-amber-2); --hero-ink: #1E2622; --hero-muted: rgba(30,38,34,0.8); --hero-line: rgba(30,38,34,0.18); box-shadow: 0 10px 30px -14px rgba(160,120,40,0.5); }
+.status-red { --hero: var(--hero-red); --hero-2: var(--hero-red-2); box-shadow: 0 10px 30px -14px rgba(169,71,62,0.5); }
+.status-recovery { --hero: var(--hero-recovery); --hero-2: var(--hero-recovery-2); box-shadow: 0 10px 30px -14px rgba(62,75,126,0.5); }
+.status-building { --hero: var(--hero-build); --hero-2: var(--hero-build-2); box-shadow: 0 10px 30px -14px rgba(77,97,112,0.45); }
 .status h2 { font-size: 30px; line-height: 1.08; margin: 6px 0 8px; color: var(--hero-ink); }
 .status p { color: var(--hero-muted); font-size: 15px; line-height: 1.45; }
 .status-kicker { font-size: 13.5px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; display: inline-flex; align-items: center; gap: 8px; color: var(--hero-ink); }
@@ -932,17 +943,17 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 /* Hero details */
 .status .reasons li::before { background: var(--hero-ink); }
 .status .reasons li.warn::before, .status .reasons li.alert::before { background: var(--hero-ink); box-shadow: 0 0 0 3px rgba(255,255,255,0.25); }
-.status-amber .reasons li::before { background: #14213D; }
+.status-amber .reasons li::before { background: #1E2622; }
 
 /* Hero meter */
 .hm { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hero-line); }
 .hm-big { font-family: var(--display); font-size: 46px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; color: var(--hero-ink); }
 .hm-cap { margin-top: 4px; font-size: 14.5px; color: var(--hero-muted); }
 .hm-track { position: relative; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.25); margin: 16px 0 8px; }
-.status-amber .hm-track { background: rgba(20,33,61,0.16); }
+.status-amber .hm-track { background: rgba(30,38,34,0.14); }
 .hm-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--hero-ink); }
 .hm-tick { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--sun); box-shadow: 0 0 0 2px var(--hero); }
-.status-amber .hm-tick { background: #14213D; box-shadow: 0 0 0 2px var(--hero-amber); }
+.status-amber .hm-tick { background: #1E2622; box-shadow: 0 0 0 2px var(--hero-amber); }
 .status-red .hm-tick { box-shadow: 0 0 0 2px var(--hero-red); }
 .status-recovery .hm-tick { box-shadow: 0 0 0 2px var(--hero-recovery); }
 .status-building .hm-tick { box-shadow: 0 0 0 2px var(--hero-build); }
@@ -1045,7 +1056,7 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 /* "Why?" inside the status card */
 .hero-why { margin-top: 14px; }
 .hero-why summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--hero-ink); padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.16); }
-.status-amber .hero-why summary { background: rgba(20,33,61,0.08); }
+.status-amber .hero-why summary { background: rgba(30,38,34,0.08); }
 .hero-why summary::-webkit-details-marker { display: none; }
 .hero-why summary::after { content: '›'; transition: transform 0.2s ease; display: inline-block; }
 .hero-why[open] summary::after { transform: rotate(90deg); }
@@ -1054,7 +1065,7 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 .hero-why li::before { content: ''; position: absolute; left: 2px; top: 0.5em; width: 7px; height: 7px; border-radius: 50%; background: var(--hero-ink); opacity: 0.45; }
 .hero-why li.warn, .hero-why li.alert { color: var(--hero-ink); font-weight: 500; }
 .hero-why li.warn::before, .hero-why li.alert::before { opacity: 1; background: var(--sun); box-shadow: 0 0 0 3px rgba(255,255,255,0.2); }
-.status-amber .hero-why li.warn::before, .status-amber .hero-why li.alert::before { background: #14213D; }
+.status-amber .hero-why li.warn::before, .status-amber .hero-why li.alert::before { background: #1E2622; }
 
 /* This morning: stability + the three readings behind it */
 .m-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; }
@@ -1079,3 +1090,34 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 .en-labels { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
 .en-labels b { font-size: 16px; }
 .en-labels span { font-size: 11.5px; line-height: 1.25; }
+
+
+/* ---------- v4: shape travels with colour ---------- */
+/* Status in the hero: circle = steady, diamond = careful, triangle = rest, ring = recovering */
+.status-amber .status-kicker::before { border-radius: 1px; width: 8px; height: 8px; transform: rotate(45deg); }
+.status-red .status-kicker::before { border-radius: 0; width: 10px; height: 9px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.status-recovery .status-kicker::before { background: transparent; box-shadow: inset 0 0 0 2px currentColor; width: 10px; height: 10px; }
+/* Status pills: a glyph before the word */
+.t-pill.good::before, .pill.better::before { content: '✓'; margin-right: 4px; font-weight: 700; }
+.t-pill.warn::before, .pill.worse::before { content: '◆'; margin-right: 4px; font-size: 0.8em; vertical-align: 0.08em; }
+.t-pill.bad::before, .pill.strong.worse::before { content: '▲'; margin-right: 4px; font-size: 0.8em; vertical-align: 0.08em; }
+/* Morning tiles and stability list use the same shapes */
+.m-tile.warn .g-dot { border-radius: 1px; transform: rotate(45deg) scale(0.9); }
+.m-tile.bad .g-dot { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--red); }
+
+/* ---------- v4: calmer surfaces ---------- */
+body { background: var(--bg); }
+.card { border-color: var(--line); }
+.card h3 { letter-spacing: -0.012em; }
+.tabbar { background: var(--tab-bg); }
+.checkin-cta { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #2E8A5E)); }
+.section-label h2 { font-family: var(--display); font-weight: 650; }
+/* Gentle focus ring for keyboard and switch-control users */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+/* Fewer moving parts for anyone who has asked their phone for less motion */
+@media (prefers-reduced-motion: reduce) { .status, .card { transition: none !important; } }
+/* Dark: no bright slabs — the check-in button sinks into the page instead of glowing */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .checkin-cta:not(.done) { background: linear-gradient(135deg, #1F4F70, #24605F); color: var(--ink); box-shadow: none; }
+}
+:root[data-theme="dark"] .checkin-cta:not(.done) { background: linear-gradient(135deg, #1F4F70, #24605F); color: var(--ink); box-shadow: none; }
