@@ -457,7 +457,7 @@ function DayCompare({ t, y }) {
         </div>
       )}
       {clear.length > 0 && <p className="muted small">No {joinList(clear)}.</p>}
-      <p className="muted small dc-key">Each symptom is rated 0 (none) to 10 (worst){prev ? `; arrows compare with ${prevLabel}` : ''}. The score is the average of all five.</p>
+      <p className="muted small dc-key">Each symptom is rated 0 (none) to 10 (worst){prev ? `; arrows compare with ${prevLabel}` : ''}. The score is the average of all three.</p>
     </section>
   );
 }

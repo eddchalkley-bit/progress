@@ -7,7 +7,6 @@ import { BudgetMonthCard } from './BudgetHistory.jsx';
 import { todayModel, budgetHistory } from '../lib/dayLimits.js';
 import { TargetCard } from './Today.jsx';
 import { targetSpecs } from '../lib/targets.js';
-import { progressBlocks } from '../lib/suggestions.js';
 import { TriggersCard } from './Spikes.jsx';
 import { useState } from 'react';
 import { fmtMinutes, fmtDay } from '../lib/time.js';
@@ -50,53 +49,6 @@ function Research({ research, onReview, demo }) {
   );
 }
 
-function ProgressOverTime({ a }) {
-  const blocks = progressBlocks(a);
-  if (blocks.length < 2) return null;
-  const rows = [
-    { key: 'steady', label: 'Steady days', fmt: (v) => (v == null ? '–' : `${Math.round(v * 100)}%`), better: 'up' },
-    { key: 'crashes', label: 'Crashes', fmt: (v) => `${v}`, better: 'down' },
-    { key: 'symptom', label: 'Average symptoms', fmt: (v) => (v == null ? '–' : v.toFixed(1)), better: 'down' },
-    { key: 'sleep', label: 'Average sleep', fmt: (v) => fmtMinutes(v), better: 'up' },
-    { key: 'hrv', label: 'Average HRV', fmt: (v) => (v == null ? '–' : `${Math.round(v)} ms`), better: 'up' },
-  ];
-  const ordered = blocks; const last = ordered[ordered.length - 1], prev = ordered[ordered.length - 2];
-  const dir = (r) => {
-    const x = last[r.key], y = prev[r.key];
-    if (x == null || y == null) return null;
-    const d = x - y;
-    const tol = { steady: 0.04, crashes: 0.5, symptom: 0.2, sleep: 10, hrv: 1.5 }[r.key];
-    if (Math.abs(d) < tol) return 'same';
-    return (d > 0) === (r.better === 'up') ? 'better' : 'worse';
-  };
-  return (
-    <section className="card">
-      <div className="card-head"><h3>Your progress</h3><span className="muted small">4-week blocks</span></div>
-      <div className="pot-wrap">
-        <table className="pot">
-          <thead><tr><th />{blocks.map((b) => <th key={b.label}>{b.label}<span>{b.sub}</span></th>)}</tr></thead>
-          <tbody>
-            {rows.map((r) => {
-              const d = dir(r);
-              return (
-                <tr key={r.key}>
-                  <th>{r.label}</th>
-                  {blocks.map((b, i) => (
-                    <td key={b.label} className={i === blocks.length - 1 && d ? d : ''}>
-                      {r.fmt(b[r.key])}{i === blocks.length - 1 && d && d !== 'same' && <span className="arrow">{d === 'better' ? ' ✓' : ' !'}</span>}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="muted small">Each column is four weeks; “Now” is the most recent. Green with a tick means better than the four weeks before; amber means worse. Progress with long COVID is usually slow and uneven — steady days and fewer crashes matter more than doing more.</p>
-    </section>
-  );
-}
-
 function Evidence() {
   const [open, setOpen] = useState(false);
   return (
@@ -135,21 +87,19 @@ export default function Insights({ a, research, onReview, demo }) {
 
       <Trends a={a} />
 
-      <ProgressOverTime a={a} />
-
       <MorningEvening a={a} />
 
       <section className="card">
         <div className="card-head"><h3>Your baseline</h3><span className="muted small">last 28 days</span></div>
         <div className="kv-grid">
-          <div><span>Symptom score</span><strong>{b.symptom == null ? '–' : b.symptom.toFixed(1)}<small>/10</small></strong></div>
-          <div><span>Stable days</span><strong>{b.stablePct == null ? '–' : Math.round(b.stablePct * 100)}<small>%</small></strong></div>
+          <div><span>Usual symptoms</span><strong>{b.symptom == null ? '–' : b.symptom.toFixed(1)}<small>/10</small></strong></div>
+          <div><span>Heart-rate ceiling</span><strong>{b.hrCeiling == null ? '–' : b.hrCeiling}<small> bpm</small></strong></div>
           <div><span>Resting HR</span><strong>{fmt(b.rhr)}<small> bpm</small></strong></div>
           <div><span>HRV</span><strong>{fmt(b.hrv)}<small> ms</small></strong></div>
           <div><span>Sleep (usual / need)</span><strong>{fmtMinutes(b.sleep)}<small> / {fmtMinutes(model.sleep.need)}</small></strong></div>
           <div><span>Sustainable steps</span><strong>{b.sustainableSteps ? `~${fmt(b.sustainableSteps)}` : '–'}</strong></div>
         </div>
-        <p className="muted small">Stable days are days without a crash where symptoms stayed within a point of your usual level. Watching this rise is the clearest sign of progress.</p>
+        <p className="muted small">Your usual is worked out from calm days, leaving crashes out, so it’s lower than a plain average of every day. The heart-rate ceiling is your resting heart rate plus 15.</p>
       </section>
 
       <div className="section-label">
@@ -176,8 +126,8 @@ export default function Insights({ a, research, onReview, demo }) {
         ) : (
           <>
             <div className="kv-grid three">
-              <div><span>Crashes</span><strong>{c.episodes.length}</strong></div>
-              <div><span>Typical recovery</span><strong>{c.typicalRecovery ?? '–'}<small> days</small></strong></div>
+              <div><span>All crashes</span><strong>{c.episodes.length}</strong></div>
+              <div><span>Usually takes</span><strong>{c.typicalRecovery ?? '–'}<small> days</small></strong></div>
               <div><span>Range</span><strong>{c.recoveryRange ? `${c.recoveryRange[0]}–${c.recoveryRange[1]}` : '–'}<small> days</small></strong></div>
             </div>
             {c.precursors.length > 0 && (
@@ -208,7 +158,7 @@ export default function Insights({ a, research, onReview, demo }) {
         {groups.map((g) => (
           <div key={g} className="factor-group">
             <h4>{g}</h4>
-            {a.factors.filter((f) => f.group === g).map((f) => {
+            {a.factors.filter((f) => f.group === g && f.strength !== 'none' && f.strength !== 'insufficient').map((f) => {
               const [label, cls] = PILL[f.strength];
               return (
                 <div key={f.key} className="factor">
@@ -220,6 +170,7 @@ export default function Insights({ a, research, onReview, demo }) {
                 </div>
               );
             })}
+            <QuietFactors factors={a.factors.filter((f) => f.group === g)} />
           </div>
         ))}
         <p className="muted small footnote">Activity is compared only from settled days, so rest during a crash doesn’t skew it. These are patterns in your own data, not diagnoses — worth sharing with your GP or long Covid clinic.</p>
@@ -253,7 +204,9 @@ function MorningEvening({ a }) {
     return pairs.length ? { label: s.label, am: avg(pairs.map((p) => Number(p[0]))), pm: avg(pairs.map((p) => Number(p[1]))) } : null;
   }).filter(Boolean);
   const gap = pm - am;
-  const headline = gap <= -0.7 ? 'Mornings are usually your hardest time' : gap >= 0.7 ? 'Symptoms usually build through the day' : 'Mornings and evenings are usually similar';
+  const morningsWorse = gap <= -0.7 || (gap < -0.3 && worseAm >= Math.max(3, worseEve * 3));
+  const eveningsWorse = gap >= 0.7 || (gap > 0.3 && worseEve >= Math.max(3, worseAm * 3));
+  const headline = morningsWorse ? 'Mornings are usually your hardest time' : eveningsWorse ? 'Symptoms usually build through the day' : 'Mornings and evenings are usually similar';
   return (
     <section className="card">
       <div className="card-head"><h3>Morning vs end of day</h3><span className="muted small">{both.length} days</span></div>
@@ -272,5 +225,18 @@ function MorningEvening({ a }) {
       </div>
       <p className="muted small"><i className="me-key me-am" /> Morning <i className="me-key me-pm" /> End of day</p>
     </section>
+  );
+}
+
+// Factors with nothing to say yet, as one line instead of a row each.
+function QuietFactors({ factors }) {
+  const none = factors.filter((f) => f.strength === 'none').map((f) => f.label);
+  const wait = factors.filter((f) => f.strength === 'insufficient').map((f) => f.label);
+  if (!none.length && !wait.length) return null;
+  return (
+    <p className="muted small factor-quiet">
+      {none.length > 0 && <>No clear link yet: {none.join(', ')}. </>}
+      {wait.length > 0 && <>Needs more data: {wait.join(', ')}.</>}
+    </p>
   );
 }

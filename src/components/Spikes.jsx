@@ -14,9 +14,21 @@ function screenHint(e, sessions) {
 
 const hhmm = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-function SpikeRow({ e, onTag, hint }) {
+// The tags you use most, so each spike shows a short list instead of all 13 chips.
+function favouriteTags(events, n = 5) {
+  const count = new Map();
+  for (const ev of events || []) if (ev.tag && ev.tag !== 'unsure' && ev.tag !== 'other') count.set(ev.tag, (count.get(ev.tag) || 0) + 1);
+  const ranked = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  for (const t of ['social', 'screens', 'walking', 'stress', 'chores']) if (!ranked.includes(t)) ranked.push(t);
+  return ranked.slice(0, n);
+}
+
+function SpikeRow({ e, onTag, hint, favs }) {
   const [editing, setEditing] = useState(!e.tag);
   const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false);
+  const quick = [...new Set([hint, e.tag, ...favs].filter(Boolean))].slice(0, 6);
+  const shown = all ? TAGS : TAGS.filter((t) => quick.includes(t.id)).sort((a, b) => quick.indexOf(a.id) - quick.indexOf(b.id));
   const choose = async (id) => {
     setBusy(true);
     try { await onTag(e.id, id); setEditing(false); } finally { setBusy(false); }
@@ -34,9 +46,10 @@ function SpikeRow({ e, onTag, hint }) {
       </div>
       {editing && (
         <div className="tag-chips" role="group" aria-label="What was it?">
-          {TAGS.map((t) => (
+          {shown.map((t) => (
             <button key={t.id} disabled={busy} className={e.tag === t.id ? 'on' : hint === t.id ? 'hint' : ''} onClick={() => choose(t.id)}>{t.label}{hint === t.id && !e.tag ? ' ?' : ''}</button>
           ))}
+          {!all && <button className="more" onClick={() => setAll(true)}>More…</button>}
         </div>
       )}
     </li>
@@ -51,6 +64,7 @@ export function SpikesCard({ events, sessions, today, aboveToday, ceiling, onTag
   )).sort((a, b) => b.start_at.localeCompare(a.start_at));
   const untagged = list.filter((e) => !e.tag).length;
   if (onlyUntagged && untagged === 0) return null;
+  const favs = favouriteTags(events);
   return (
     <section className="card spikes-card">
       <div className="card-head">
@@ -64,7 +78,7 @@ export function SpikesCard({ events, sessions, today, aboveToday, ceiling, onTag
       {list.length === 0 ? (
         <p className="muted small">No spikes yet today.</p>
       ) : (
-        <ul className="spike-list">{list.map((e) => <SpikeRow key={e.id} e={e} onTag={onTag} hint={screenHint(e, sessions)} />)}</ul>
+        <ul className="spike-list">{list.map((e) => <SpikeRow key={e.id} e={e} onTag={onTag} hint={screenHint(e, sessions)} favs={favs} />)}</ul>
       )}
     </section>
   );
