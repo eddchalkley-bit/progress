@@ -101,11 +101,14 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
   const left = e.budget - e.used;
   const usual = k && e.usualDay ? e.usualDay : e.usualDay || 0;      // your usual day's load, same units
   const max = Math.max(e.crashLine, e.used, e.budget, usual, 1) * 1.12;
-  const showUsual = Math.abs(usual - e.budget) / max > 0.12 && Math.abs(usual - e.crashLine) / max > 0.12;
-  const stMax = Math.max(steps || 0, allowance || 0, 1) * 1.15;
-  const stepsOver = allowance != null && steps != null && steps > allowance;
-  const stepsNear = allowance != null && steps != null && !stepsOver && steps >= allowance * 0.85;
+  // Labels: "Budget" hangs left of its mark, "Crash" right of its mark, "Usual day" is centred — so the usual
+  // label needs more clearance on the crash line's right-hand side, or the two print on top of each other.
+  const clear = (x, y, gap) => Math.abs(x - y) / max > gap;
+  const showUsual = clear(usual, e.budget, 0.14) && (usual < e.crashLine ? clear(usual, e.crashLine, 0.14) : clear(usual, e.crashLine, 0.26));
   const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
+  // Every day carries some load from the two before; only the part above that is "because you were busy".
+  const usualCarry = e.normal && usual ? e.normal - usual : 0;
+  const extraCarry = usual > 0 && Math.abs(e.carry - usualCarry) >= usual * 0.05 ? e.carry - usualCarry : 0;
 
   // Rough pace: an even spread from 07:00 to 21:00, the same rule as the Steps tile.
   const h = now.getHours() + now.getMinutes() / 60;
@@ -131,27 +134,6 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
         <h3 id="energy-h">Today’s energy</h3>
         <span className={`t-pill ${e.status === 'green' ? 'good' : e.status === 'amber' ? 'warn' : 'bad'}`}>{STATUS[e.status]}</span>
       </div>
-
-      {steps != null && (
-        <div className="en-block">
-          <div className="en-block-h">
-            <span>Steps today</span>
-            {allowance ? <span className={`t-pill ${stepsOver ? 'bad' : stepsNear ? 'warn' : 'good'}`}>{stepsOver ? 'Over allowance' : stepsNear ? 'Nearly there' : 'Within allowance'}</span> : null}
-          </div>
-          <div className="en-block-big">{fmt(steps)}<span className="unit"> steps</span></div>
-          {allowance ? (
-            <>
-              <div className="st-track" role="img" aria-label={`${fmt(steps)} steps of a ${fmt(allowance)} step allowance`}>
-                <div className={`st-fill ${stepsOver ? 'over' : ''}`} style={{ width: `${Math.min(100, (steps / stMax) * 100)}%` }} />
-                <div className="st-tick" style={{ left: `${(allowance / stMax) * 100}%` }} />
-              </div>
-              <div className="en-block-cap">
-                {stepsOver ? `${fmt(steps - allowance)} over today’s step allowance of about ${fmt(allowance)}` : `${fmt(allowance - steps)} left of today’s step allowance of about ${fmt(allowance)}`}
-              </div>
-            </>
-          ) : <div className="en-block-cap">A step allowance appears once Progress has learned your safe step level.</div>}
-        </div>
-      )}
 
       <div className="en-block">
         <div className="en-block-h"><span>Whole day: steps, heart rate and stress</span></div>
@@ -223,7 +205,8 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
 
       <p className="muted small en-foot">
         {k ? 'Steps’ worth is a way to put everything on one scale, so it will be higher than your step count when stress or other activity has been counted too. ' : ''}
-        {e.carry > 0 && <>Today’s budget is {show(e.carry)} lower because the last two days were busy. </>}
+        {extraCarry > 0 && <>Today’s budget is about {show(extraCarry)} below your usual day because the last two days were busier than usual. </>}
+        {extraCarry < 0 && e.budget > usual && <>The last two days were lighter than usual, so there’s a little more room today. </>}
         {e.potential < 1 && e.factor >= e.potential && <>It’s also lower after a short night{e.napLift > 0 ? ' (your nap won some back)' : ''}. </>}
         {e.factor < 1 && e.factor < e.potential && <>It’s set lower because of today’s status. </>}
         {e.rest > 0 && <>Your nap counts as rest, taking {show(e.rest)} off what you’ve used. </>}

@@ -8,11 +8,13 @@ const W = 340, PAD = 4;
 
 const avg = (xs) => { const v = xs.filter((x) => x != null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
 
-function Delta({ cur, prev, fmt, goodWhen, unit = '' }) {
+// `tol`: a change smaller than this is "about the same" — otherwise 53% vs 52% steady days, or 7h 33m vs
+// 7h 39m of sleep, gets an arrow and a verdict it doesn't deserve.
+function Delta({ cur, prev, fmt, goodWhen, tol = 0 }) {
   if (cur == null) return <span className="tr-delta">not enough data yet</span>;
   if (prev == null) return <span className="tr-delta">{' '}</span>;
   const d = cur - prev;
-  const same = Math.abs(d) < 1e-9 || fmt(cur) === fmt(prev);
+  const same = Math.abs(d) < 1e-9 || Math.abs(d) < tol || fmt(cur) === fmt(prev);
   const good = goodWhen === 'down' ? d < 0 : d > 0;
   const cls = same ? '' : good ? 'good' : 'bad';
   const arrow = same ? '→' : d > 0 ? '↑' : '↓';
@@ -100,6 +102,8 @@ export default function Trends({ a }) {
   const prevUsual = prev.map((_, i) => usualAt(prevStart + i));
 
   const crashes = curFlags.filter(Boolean).length;
+  // Separate crashes (runs of crash days) in the window, so "8 crash days" and "2 crashes" read as one fact.
+  const episodes = curFlags.filter((f, i) => f && !curFlags[i - 1] && !curFlags[i - 2]).length;
   const crashesPrev = prev.length >= Math.min(n, 7) ? prevFlags.filter(Boolean).length : null;
   const sym = avg(cur.map((d) => d.symptom)), symPrev = avg(prev.map((d) => d.symptom));
   const sleep = avg(cur.map((d) => d.sleep_min)), sleepPrev = avg(prev.map((d) => d.sleep_min));
@@ -132,23 +136,23 @@ export default function Trends({ a }) {
         <div className="tr-tiles">
           <div className="tr-tile">
             <span>Crash days</span>
-            <strong>{crashes}</strong>
-            {enough && <Delta cur={crashes} prev={crashesPrev} fmt={String} goodWhen="down" />}
+            <strong>{crashes}{episodes > 0 && <small> in {episodes} {episodes === 1 ? 'crash' : 'crashes'}</small>}</strong>
+            {enough && <Delta cur={crashes} prev={crashesPrev} fmt={String} goodWhen="down" tol={Math.max(1, n / 15)} />}
           </div>
           <div className="tr-tile">
             <span>Steady days</span>
             <strong>{pct(st)}</strong>
-            {enough && <Delta cur={st} prev={stPrev} fmt={pct} goodWhen="up" />}
+            {enough && <Delta cur={st} prev={stPrev} fmt={pct} goodWhen="up" tol={0.05} />}
           </div>
           <div className="tr-tile">
             <span>Symptoms (0–10)</span>
             <strong>{sym == null ? '–' : sym.toFixed(1)}</strong>
-            {enough && <Delta cur={sym} prev={symPrev} fmt={(v) => v.toFixed(1)} goodWhen="down" />}
+            {enough && <Delta cur={sym} prev={symPrev} fmt={(v) => v.toFixed(1)} goodWhen="down" tol={0.3} />}
           </div>
           <div className="tr-tile">
             <span>Average sleep</span>
             <strong>{sleep == null ? '–' : fmtMinutes(sleep)}</strong>
-            {enough && <Delta cur={sleep} prev={sleepPrev} fmt={(v) => String(Math.round(v / 10))} goodWhen="up" />}
+            {enough && <Delta cur={sleep} prev={sleepPrev} fmt={(v) => String(Math.round(v / 10))} goodWhen="up" tol={15} />}
           </div>
         </div>
         <p className="muted small tr-foot">Steady means no crash and symptoms within a point of your usual. With long COVID, progress is slow and uneven, so fewer crash days and more steady days matter more than doing more.</p>

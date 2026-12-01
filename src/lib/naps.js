@@ -42,13 +42,17 @@ const finite = (v) => v != null && Number.isFinite(v);
 
 // Next-day outcomes for a set of day indices.
 function nextDay(a, idx) {
-  const days = a.days, flags = a.crashes.flags;
+  const days = a.days, flags = a.crashes.flags, t = days.length - 1;
   const sym = idx.map((i) => (days[i + 1]?.symptom != null && a.symBase[i + 1] != null ? days[i + 1].symptom - a.symBase[i + 1] : null)).filter(finite);
-  const crash = idx.length ? idx.filter((i) => flags[i + 1] || flags[i + 2]).length / idx.length : null;
+  // Crash rate: only days that weren't already a crash (a nap mid-crash isn't "followed" by one), and only
+  // where both following days are in — otherwise the last day or two always look crash-free.
+  const cIdx = idx.filter((i) => !flags[i] && i + 2 <= t);
+  const crashes = cIdx.filter((i) => flags[i + 1] || flags[i + 2]).length;
+  const crash = cIdx.length ? crashes / cIdx.length : null;
   const bed = idx.map((i) => days[i + 1]?.bed_min).filter(finite);
   const sleep = idx.map((i) => days[i + 1]?.sleep_min).filter(finite);
   const wake = idx.map((i) => days[i + 1]?.wakeups).filter(finite);
-  return { n: idx.length, sym, crash, bed, sleep, wake };
+  return { n: idx.length, sym, crash, crashN: cIdx.length, crashes, bed, sleep, wake };
 }
 
 // How the day after a nap goes versus the day after no nap.
@@ -57,7 +61,7 @@ function contrast(a, napIdx, noIdx) {
   return {
     nNap: napIdx.length, nNo: noIdx.length,
     sym: N.sym.length >= 3 && O.sym.length >= 3 ? diffMean(N.sym, O.sym) : null,   // + = worse after a nap
-    crashNap: N.crash, crashNo: O.crash,
+    crashNap: N.crash, crashNo: O.crash, crashNapN: N.crashN, crashNapCount: N.crashes,
     bed: N.bed.length >= 3 && O.bed.length >= 3 ? diffMedian(N.bed, O.bed) : null,  // + = later
     sleep: N.sleep.length >= 3 && O.sleep.length >= 3 ? diffMean(N.sleep, O.sleep) : null,
     wake: N.wake.length >= 3 && O.wake.length >= 3 ? diffMean(N.wake, O.wake) : null,
@@ -126,10 +130,11 @@ export function analyseNaps(a, ctx = {}) {
           ? `The day after a nap your symptoms run ${all.sym.toFixed(1)} points higher. Naps tend to land on harder days, so this may be the hard day rather than the nap.`
           : 'Napping hasn’t made a clear difference to how you feel the next day.' });
     }
-    if (all.crashNap != null && all.crashNo != null && Math.abs(all.crashNap - all.crashNo) >= 0.1) {
+    if (crashSignal(all)) {
+      const nn = all.crashNapN, nc = all.crashNapCount;
       effects.push({ key: 'crash', diff: all.crashNo - all.crashNap, text: all.crashNap < all.crashNo
-        ? `A crash followed ${Math.round(all.crashNap * 100)}% of nap days vs ${Math.round(all.crashNo * 100)}% of days without one.`
-        : `A crash followed ${Math.round(all.crashNap * 100)}% of nap days vs ${Math.round(all.crashNo * 100)}% of days without one — more often when you needed the rest most.` });
+        ? `A crash followed ${nc} of ${nn} nap days (${Math.round(all.crashNap * 100)}%), vs ${Math.round(all.crashNo * 100)}% of days without one.`
+        : `A crash followed ${nc} of ${nn} nap days (${Math.round(all.crashNap * 100)}%), vs ${Math.round(all.crashNo * 100)}% of days without one. Naps tend to land on days you’re already struggling, so this may be the day rather than the nap.` });
     }
   }
   if (afterShort && afterShort.sym != null) {
@@ -148,15 +153,21 @@ export function analyseNaps(a, ctx = {}) {
 
   // ---- Verdict: does napping help you? (drives how much of a poor night a nap recovers) ----
   // The controlled comparison (after a short night) beats the raw one, because naps land on harder days.
+  // A cost to the night that's big enough to count against naps in the budget: later to bed AND a shorter night.
   const sleepCost = Boolean(all && all.bed != null && all.sleep != null && all.bed >= 30 && all.sleep <= -30);
+  // For the written summary, a clearly shorter night is worth saying on its own.
+  const nightCost = sleepCost || Boolean(all && all.sleep != null && all.sleep <= -30);
+  const crash = all ? crashSignal(all) : null;                  // 'fewer' | 'more' | null (not enough to say)
   let verdict = null;
   if (all) {
     const sym = afterShort?.sym ?? all.sym;
-    if (sym != null && sym <= -0.3) verdict = sleepCost ? 'mixed' : 'helps';   // better days, but at a cost to the night
+    const better = (sym != null && sym <= -0.3) || crash === 'fewer';
+    if (better) verdict = sleepCost ? 'mixed' : 'helps';       // better days, but maybe at a cost to the night
     else if (afterShort?.sym != null && afterShort.sym >= 0.3) verdict = 'hurts';
     else if (sleepCost) verdict = 'hurts';
     else verdict = sym == null ? null : 'neutral';
   }
+  const summary = all ? napSummary(all, afterShort, crash, nightCost, verdict) : null;
   const learned = napDays >= k.minDaysLearned && enough;
   const confidence = napDays >= 20 ? 'Consistent pattern' : 'Early pattern';
 
@@ -197,9 +208,41 @@ export function analyseNaps(a, ctx = {}) {
 
   return {
     today, yesterday, tonight, share, verdict, learned, confidence,
-    napDays, usual, effects, coach,
+    napDays, usual, effects, coach, summary, crash,
     counts: { nap: napIdx.length, none: noIdx.length, afterShortNap: sNap.length, afterShortNone: sNo.length },
   };
+}
+
+// Is the crash difference big enough to mention? Needs enough nap days, and a gap worth at least two
+// crashes — with a nap a week, "0% vs 10%" is usually one crash's worth of luck.
+function crashSignal(c) {
+  if (c.crashNap == null || c.crashNo == null || (c.crashNapN ?? 0) < NAPS.minDaysLearned) return null;
+  const gap = c.crashNo - c.crashNap;
+  if (Math.abs(gap) < 0.1 || Math.abs(gap) * c.crashNapN < 2) return null;
+  return gap > 0 ? 'fewer' : 'more';
+}
+
+// One plain sentence that squares the separate findings, so the list never reads as a contradiction
+// (e.g. "no clear difference to how you feel" next to "fewer crashes" next to "an hour less sleep").
+function napSummary(all, afterShort, crash, nightCost, verdict) {
+  const sym = afterShort?.sym ?? all.sym;
+  const feel = sym == null ? null : sym <= -0.3 ? 'better' : sym >= 0.3 ? 'worse' : 'same';
+  const good = [], bad = [];
+  if (feel === 'better') good.push('the next day tends to go better');
+  if (crash === 'fewer') good.push('crashes have followed less often');
+  if (feel === 'worse') bad.push('the next day tends to be harder');
+  if (crash === 'more') bad.push('crashes have followed more often');
+  if (nightCost) bad.push(`the night after is ${all.sleep != null && all.sleep < 0 ? `about ${fmtMinutes(Math.abs(all.sleep))} shorter` : 'more disturbed'}`);
+  const join = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0];
+  let text;
+  if (good.length && bad.length) text = `Mixed so far: after a nap ${join(good)}, but ${join(bad)}.`;
+  else if (good.length) text = `So far naps look worth it: after one, ${join(good)}.`;
+  else if (bad.length && feel === 'same') text = `So far naps haven’t changed how you feel the next day, but ${join(bad)}.`;
+  else if (bad.length) text = `So far, after a nap ${join(bad)}.`;
+  else if (feel === 'same') text = 'So far naps haven’t clearly changed the next day, for better or worse.';
+  else return null;
+  if (nightCost) text += ' Shorter or earlier naps should protect the night.';
+  return { verdict, text };
 }
 
 // Share (0–0.75) of a poor night's shortfall that a nap wins back. Never lifts you above normal —

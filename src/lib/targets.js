@@ -38,7 +38,7 @@ export function targetSpecs(a) {
     key: 'symptom', label: 'Symptoms', unit: '/10', better: 'lower', word: symptomWord,
     target: b.symptom, band: [Math.max(0, b.symptom - 1), b.symptom + 1], targetLabel: b.symptom.toFixed(1),
     fmt: (v) => v.toFixed(1), diff: (d) => `${d.toFixed(1)} points`,
-    note: `Average of your five symptoms, each rated 0 (none) to 10 (worst). Your usual is ${b.symptom.toFixed(1)}. Dots above the shaded range are worse-than-usual days; below are better days.`,
+    note: `Average of your three symptom ratings, each 0 (none) to 10 (worst). Your usual is ${b.symptom.toFixed(1)}. Dots above the shaded range are worse-than-usual days; below are better days.`,
   };
 
   const stepTarget = env.ready ? env.safe : b.steps;

@@ -26,6 +26,9 @@ export function TargetChart({ series, spec, height = 150 }) {
   const cx = (i) => padL + slot * i + slot / 2;
   const ty = y(spec.target);
   const cur = series[sel];
+  // Value labels over bars only when there's room; otherwise just the selected and the highest day,
+  // so neighbouring labels ("4.5k5.3k") don't print over each other on a phone.
+  const peak = Math.max(...series.map((s) => s.value ?? -Infinity));
   const curStatus = statusOf(cur?.value, spec);
   // Join consecutive days with a line; a missing day breaks it.
   let linePath = '', pen = false;
@@ -47,7 +50,7 @@ export function TargetChart({ series, spec, height = 150 }) {
             return (
               <g key={s.date}>
                 <rect x={cx(i) - bw / 2} y={top} width={bw} height={h} rx="2.5" className={`t-bar up ${st} ${i === sel ? 'sel' : ''}`} style={{ '--i': i }} />
-                {series.length <= 14 && spec.short && <text x={cx(i)} y={top - 4} className="t-vlabel" textAnchor="middle">{spec.short(s.value)}</text>}
+                {series.length <= 14 && spec.short && (slot >= 30 || i === sel || s.value === peak) && <text x={cx(i)} y={top - 4} className="t-vlabel" textAnchor="middle">{spec.short(s.value)}</text>}
               </g>
             );
           }

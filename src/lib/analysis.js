@@ -200,8 +200,10 @@ export function analyseCrashes(days, symBase) {
   const precursors = [];
   if (episodes.length >= 1) {
     for (const f of FACTORS.filter((f) => f.precursor)) {
-      const normal = median(days.map((d) => f.get(d)));
-      if (normal == null || normal === 0) continue;
+      // "Normal" from calm days, so the crashes themselves don't drag it towards the crash pattern.
+      const calm = nums(days.filter((d) => !d.offBaseline).map((d) => f.get(d)));
+      const normal = calm.length >= 7 ? median(calm) : median(days.map((d) => f.get(d)));
+      if (normal == null || (normal === 0 && !f.minDiff)) continue;
       const pre = [];
       for (const e of episodes) {
         const w = [];
@@ -211,8 +213,11 @@ export function analyseCrashes(days, symBase) {
       }
       if (!pre.length) continue;
       const avg = mean(pre);
-      const pct = (avg - normal) / Math.abs(normal);
-      const notable = f.lowerIsRisk ? pct <= -0.1 : pct >= 0.15;
+      const gap = avg - normal;
+      // Bedtime is minutes from midnight (can be 0 or negative), so a percentage is meaningless there.
+      const pct = f.key === 'bedtime' || normal === 0 ? gap / 60 : gap / Math.abs(normal);
+      const big = Math.abs(gap) >= (f.minDiff ?? 0);   // e.g. "23:50 vs 23:47" or "9 vs 8 min" isn't a pattern
+      const notable = big && (f.lowerIsRisk ? pct <= -0.1 : pct >= 0.15);
       if (notable) precursors.push({ key: f.key, label: f.label, pct, text: f.precursorText(avg, normal, pct) });
     }
     precursors.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
@@ -225,50 +230,48 @@ export function analyseCrashes(days, symBase) {
 // ---------- factors ----------
 const LEVELS = ['none', 'light', 'moderate', 'heavy'];
 export const FACTORS = [
-  { key: 'steps', label: 'Steps', group: 'Activity', lag: 1, precursor: true, get: (d) => d.steps ?? null,
+  { key: 'steps', minDiff: 500, label: 'Steps', group: 'Activity', lag: 1, precursor: true, get: (d) => d.steps ?? null,
     high: (t) => `higher-step days (over ${fmtInt(round(t, 100))})`,
     precursorText: (avg, normal, pct) => `Steps ${Math.round(pct * 100)}% above normal (${fmtInt(avg)} vs ${fmtInt(normal)})` },
-  { key: 'exercise', label: 'Brisk movement', group: 'Activity', lag: 1, precursor: true, get: (d) => d.exercise ?? null,
+  { key: 'exercise', minDiff: 5, label: 'Brisk movement', group: 'Activity', lag: 1, precursor: true, get: (d) => d.exercise ?? null,
     high: (t) => `days with more brisk movement (over ${Math.round(t)} min)`,
     precursorText: (avg, normal) => `More brisk movement than usual (${Math.round(avg)} vs ${Math.round(normal)} min)` },
-  { key: 'hrAbove', label: 'Time above heart-rate ceiling', group: 'Activity', lag: 1, precursor: true, get: (d) => d.hr_above_min ?? null,
+  { key: 'hrAbove', minDiff: 10, label: 'Time above heart-rate ceiling', group: 'Activity', lag: 1, precursor: true, get: (d) => d.hr_above_min ?? null,
     high: (t) => `days with more time above your heart-rate ceiling (over ${Math.round(t)} min)`,
     precursorText: (avg, normal) => `More time above your heart-rate ceiling (${Math.round(avg)} vs ${Math.round(normal)} min)` },
   { key: 'energy', label: 'Physical effort', group: 'Activity', lag: 1, precursor: false, get: (d) => d.energy ?? null,
     high: () => 'days with more physical effort' },
-  { key: 'screen', label: 'Screen time (total)', group: 'Daily load', lag: 1, precursor: true, get: (d) => screenHours(d).total,
+  { key: 'screen', minDiff: 0.5, label: 'Screen time (total)', group: 'Daily load', lag: 1, precursor: true, get: (d) => screenHours(d).total,
     high: (t) => `heavier screen days (over ${round(t, 0.5)}h)`,
     precursorText: (avg, normal) => `More screen time (${round(avg, 0.5)}h vs ${round(normal, 0.5)}h)` },
-  { key: 'phone', label: 'Phone screen time', group: 'Daily load', lag: 1, precursor: true, get: (d) => screenHours(d).phone,
+  { key: 'phone', minDiff: 0.5, label: 'Phone screen time', group: 'Daily load', lag: 1, precursor: true, get: (d) => screenHours(d).phone,
     high: (t) => `days with more phone use (over ${round(t, 0.5)}h)`,
     precursorText: (avg, normal) => `More phone use (${round(avg, 0.5)}h vs ${round(normal, 0.5)}h)` },
-  { key: 'laptop', label: 'Laptop / work time', group: 'Daily load', lag: 1, precursor: true, get: (d) => screenHours(d).laptop,
+  { key: 'laptop', minDiff: 0.5, label: 'Laptop / work time', group: 'Daily load', lag: 1, precursor: true, get: (d) => screenHours(d).laptop,
     high: (t) => `days with more laptop / work time (over ${round(t, 0.5)}h)`,
     precursorText: (avg, normal) => `More laptop / work time (${round(avg, 0.5)}h vs ${round(normal, 0.5)}h)` },
-  { key: 'social', label: 'Social interaction', group: 'Daily load', lag: 1, precursor: true, categorical: true, get: (d) => d.checkin?.social ?? null,
+  { key: 'social', minDiff: 0.5, label: 'Social interaction', group: 'Daily load', lag: 1, precursor: true, categorical: true, get: (d) => d.checkin?.social ?? null,
     high: () => 'moderate or heavy social days',
-    precursorText: (avg) => `Busier social days (average “${LEVELS[Math.round(avg)] || 'moderate'}”)` },
-  { key: 'mental', label: 'Mental load', group: 'Daily load', lag: 1, precursor: true, categorical: true, get: (d) => d.checkin?.mental ?? null,
+    precursorText: (avg, normal) => `Busier social days (around “${LEVELS[Math.round(avg)] || 'moderate'}” vs your usual “${LEVELS[Math.round(normal)] || 'light'}”)` },
+  { key: 'mental', minDiff: 0.5, label: 'Mental load', group: 'Daily load', lag: 1, precursor: true, categorical: true, get: (d) => d.checkin?.mental ?? null,
     high: () => 'high mental-load days',
     precursorText: () => 'Higher mental load' },
-  { key: 'stress', label: 'Emotional stress', group: 'Daily load', lag: 1, precursor: true, categorical: true, get: (d) => d.checkin?.stress ?? null,
+  { key: 'stress', minDiff: 0.5, label: 'Emotional stress', group: 'Daily load', lag: 1, precursor: true, categorical: true, get: (d) => d.checkin?.stress ?? null,
     high: () => 'more stressful days',
     precursorText: () => 'More emotional stress' },
-  { key: 'rest', label: 'Rest breaks', group: 'Recovery habits', lag: 1, precursor: true, lowerIsRisk: true, categorical: true, get: (d) => d.checkin?.rests ?? null,
+  { key: 'rest', minDiff: 0.5, label: 'Rest breaks', group: 'Recovery habits', lag: 1, precursor: true, lowerIsRisk: true, categorical: true, get: (d) => d.checkin?.rests ?? null,
     high: () => 'days with 3 or more rest breaks',
     precursorText: () => 'Fewer rest breaks than usual' },
-  { key: 'food', label: 'Healthy eating', group: 'Recovery habits', lag: 1, precursor: true, lowerIsRisk: true, get: (d) => d.checkin?.food ?? null,
+  { key: 'food', minDiff: 0.5, label: 'Healthy eating', group: 'Recovery habits', lag: 1, precursor: true, lowerIsRisk: true, get: (d) => d.checkin?.food ?? null,
     high: (t) => `days you rated your eating above ${round(t, 1)}/5`,
     precursorText: (avg, normal) => `Less healthy eating than usual (${round(avg, 0.5)}/5 vs ${round(normal, 0.5)})` },
-  { key: 'nap', label: 'Daytime sleep', group: 'Recovery habits', lag: 1, precursor: false, get: (d) => d.nap_min ?? null,
-    high: (t) => `days with more daytime sleep (over ${Math.round(t)} min)` },
-  { key: 'sleep', label: 'Sleep', group: 'Body signals', lag: 0, precursor: true, lowerIsRisk: true, get: (d) => d.sleep_min ?? null,
+  { key: 'sleep', minDiff: 20, label: 'Sleep', group: 'Body signals', lag: 0, precursor: true, lowerIsRisk: true, get: (d) => d.sleep_min ?? null,
     high: (t) => `nights with more sleep (over ${fmtMinutes(t)})`,
     precursorText: (avg, normal) => `Less sleep (${fmtMinutes(avg)} vs ${fmtMinutes(normal)})` },
-  { key: 'bedtime', label: 'Bedtime', group: 'Body signals', lag: 0, precursor: true, get: (d) => d.bed_min ?? null,
+  { key: 'bedtime', minDiff: 20, label: 'Bedtime', group: 'Body signals', lag: 0, precursor: true, get: (d) => d.bed_min ?? null,
     high: (t) => `nights you went to sleep later (after ${fmtClock(t)})`,
     precursorText: (avg, normal) => `Later bedtimes (${fmtClock(avg)} vs ${fmtClock(normal)})` },
-  { key: 'wakeups', label: 'Night wake-ups', group: 'Body signals', lag: 0, precursor: true, get: (d) => d.wakeups ?? null,
+  { key: 'wakeups', minDiff: 1, label: 'Night wake-ups', group: 'Body signals', lag: 0, precursor: true, get: (d) => d.wakeups ?? null,
     high: (t) => `more broken nights (over ${Math.round(t)} wake-ups)`,
     precursorText: (avg, normal) => `More broken sleep (${avg.toFixed(1)} vs ${normal.toFixed(1)} wake-ups)` },
   { key: 'hrv', label: 'HRV', group: 'Body signals', lag: 0, precursor: false, get: (d) => d.hrv ?? null,
@@ -280,15 +283,26 @@ export const FACTORS = [
 // `settled[i]` is true when day i started from your normal (not mid-crash or flared).
 // Activity is judged only from settled days, otherwise rest forced by a crash
 // would make low activity look like it causes symptoms.
-export function analyseFactors(days, settled) {
+//
+// Habits and load (lag 1) are judged by the CHANGE they're followed by: the next two days against how you
+// were that day. Comparing raw levels made busy days look good, because you do more on days you already
+// feel well and good days come in runs — so "more laptop time → fewer symptoms" contradicted the crash
+// precursors and "What's worked". Body signals (lag 0) describe the same day, so they stay as levels.
+export function analyseFactors(days, settled, symBase = []) {
   return FACTORS.map((f) => {
     const x = [], y = [];
     for (let i = 0; i < days.length; i++) {
       if (f.group !== 'Body signals' && settled && !settled[i]) continue;
       const v = f.get(days[i]);
       if (v == null || !Number.isFinite(v)) continue;
-      const out = mean([days[i + f.lag]?.symptom, days[i + f.lag + 1]?.symptom]);
-      if (out == null) continue;
+      const next = mean([days[i + f.lag]?.symptom, days[i + f.lag + 1]?.symptom]);
+      if (next == null) continue;
+      let out = next;
+      if (f.lag > 0) {
+        const ref = days[i].symptom ?? symBase[i];
+        if (ref == null) continue;
+        out = next - ref;
+      }
       x.push(v); y.push(out);
     }
     const base = { key: f.key, label: f.label, group: f.group, n: x.length, lag: f.lag };
@@ -309,14 +323,40 @@ export function analyseFactors(days, settled) {
     let strength = 'emerging';
     if (Math.abs(diff) < 0.5 || Math.abs(rho) < 0.15) strength = 'none';
     else if (x.length >= 30 && Math.abs(rho) >= 0.3) strength = 'strong';
-    const when = f.lag === 0 ? 'that day and the next' : 'over the next two days';
     const text = strength === 'none'
       ? `No clear link with your symptoms yet.`
-      : `After ${f.high(threshold)}, symptoms ${when} were ${Math.abs(diff).toFixed(1)} points ${diff > 0 ? 'higher' : 'lower'}.`;
+      : f.lag === 0
+        ? `After ${f.high(threshold)}, symptoms that day and the next were ${Math.abs(diff).toFixed(1)} points ${diff > 0 ? 'higher' : 'lower'}.`
+        : `After ${f.high(threshold)}, symptoms over the next two days ${diff > 0 ? 'rose' : 'eased'} ${Math.abs(diff).toFixed(1)} points more than after lighter ones.`;
     return { ...base, strength, diff: round(diff, 0.1), rho: round(rho, 0.01), threshold, text, worsens: diff > 0 };
   }).sort((a, b) => {
-    const order = { strong: 0, emerging: 1, none: 2, insufficient: 3 };
+    const order = { strong: 0, emerging: 1, mixed: 2, none: 3, insufficient: 4 };
     return order[a.strength] - order[b.strength] || Math.abs(b.diff || 0) - Math.abs(a.diff || 0);
+  });
+}
+
+// One story per factor. "What affects you" looks at ordinary days; the crash precursors and "What's worked"
+// look at the days around crashes. When they point opposite ways (e.g. more laptop time goes with easier
+// ordinary days, but also came before crashes), say so plainly instead of showing two contradicting claims.
+// Crashes are what pacing is protecting against, so that evidence is never hidden.
+export function alignFactors(factors, precursors = [], worked = null) {
+  const riskHigh = new Map();   // key -> true if HIGHER values were the risky side around crashes
+  for (const p of precursors) {
+    const f = FACTORS.find((x) => x.key === p.key);
+    if (f) riskHigh.set(p.key, !f.lowerIsRisk);
+  }
+  for (const tip of worked?.tips || []) {
+    const m = RESPONSE_METRICS.find((x) => x.key === tip.key);   // same keys as FACTORS
+    if (m && !riskHigh.has(m.key)) riskHigh.set(m.key, m.lowerBetter);
+  }
+  return factors.map((f) => {
+    if (f.strength !== 'emerging' && f.strength !== 'strong') return f;
+    if (!riskHigh.has(f.key)) return f;
+    if (riskHigh.get(f.key) === f.worsens) return f;   // same direction: consistent
+    return {
+      ...f, strength: 'mixed',
+      text: `Mixed so far. On ordinary days it hasn’t pushed symptoms up${f.worsens ? ' the way you’d expect' : ''}, but around crashes it pointed the other way — see “Crashes & recovery” and “What’s worked”. Treat it with care until the pattern settles.`,
+    };
   });
 }
 
@@ -394,8 +434,8 @@ export function analyse(data, today) {
   baseline.hrCeiling = baseline.rhr != null ? Math.round(baseline.rhr + 15) : null;
 
   const status = todayStatus(days, t, symBase, crashes, env, baseline, coverage);
-  const factors = analyseFactors(days, settled);
   const worked = analyseWhatWorked(days, symBase, crashes, settled, env, baseline, coverage);
+  const factors = alignFactors(analyseFactors(days, settled, symBase), crashes.precursors, worked);
   const redFlag = sustainedRhrRise(days, t);
   const trend = days.slice(-30).map((d, k, arr) => ({
     date: d.date, symptom: d.symptom, steps: d.steps ?? null,
@@ -516,7 +556,10 @@ const RESPONSE_METRICS = [
   { key: 'exercise', label: 'brisk movement', get: (d) => d.exercise ?? null, lowerBetter: true, min: (a, b) => Math.abs(a - b) >= 5,
     say: (good, bad) => `kept brisk movement to ~${Math.round(good)} min${bad != null ? ` (vs ${Math.round(bad)})` : ''}` },
   { key: 'rest', label: 'rest breaks', get: (d) => d.checkin?.rests ?? null, lowerBetter: false, min: (a, b) => Math.abs(a - b) >= 0.5,
-    say: (good) => `took more rest breaks (around ${['none', '1–2', '3–4', '5+'][Math.round(good)]} a day)` },
+    say: (good, bad) => {
+      const L = ['none', '1–2', '3–4', '5+'], g = L[Math.round(good)], b = bad != null ? L[Math.round(bad)] : null;
+      return `took more rest breaks (around ${g} a day${b && b !== g ? ` vs ${b}` : ''})`;
+    } },
   { key: 'laptop', label: 'laptop', get: (d) => screenHours(d).laptop, lowerBetter: true, min: (a, b) => Math.abs(a - b) >= 0.75,
     say: (good, bad) => `kept laptop / work time to ~${round(good, 0.5)}h${bad != null ? ` (vs ${round(bad, 0.5)}h)` : ''}` },
   { key: 'screen', label: 'screens', get: (d) => screenHours(d).total, lowerBetter: true, min: (a, b) => Math.abs(a - b) >= 0.75,
@@ -531,8 +574,10 @@ const RESPONSE_METRICS = [
     say: (good, bad) => `kept time above your heart-rate ceiling to ~${Math.round(good)} min${bad != null ? ` (vs ${Math.round(bad)})` : ''}` },
   { key: 'food', label: 'eating', get: (d) => d.checkin?.food ?? null, lowerBetter: false, min: (a, b) => Math.abs(a - b) >= 0.5,
     say: (good, bad) => `ate well (~${round(good, 0.5)}/5${bad != null ? ` vs ${round(bad, 0.5)}` : ''})` },
-  { key: 'nap', label: 'naps', get: (d) => d.nap_min ?? 0, lowerBetter: false, min: (a, b) => Math.abs(a - b) >= 15,
-    say: (good) => `rested or napped in the day (~${Math.round(good)} min)` },
+  // Share of days with a nap (10+ min asleep). Averaging minutes over nap and no-nap days gave "~20 min",
+  // which read like a nap length and clashed with your usual nap on the nap card.
+  { key: 'nap', label: 'naps', get: (d) => (d.nap_min == null && d.sleep_min == null ? null : (d.nap_min ?? 0) >= 10 ? 1 : 0), lowerBetter: false, min: (a, b) => Math.abs(a - b) >= 0.2,
+    say: (good, bad) => `napped on ${Math.round(good * 100)}% of those days${bad != null ? ` (vs ${Math.round(bad * 100)}%)` : ''}` },
 ];
 
 function windowMean(days, i, m, len = 2) {
