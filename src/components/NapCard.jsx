@@ -65,7 +65,9 @@ export default function NapCard({ s, energy }) {
         </div>
       )}
 
-      {evidence.length > 0 && (
+      {n.summary ? (
+        <p className="sl-summary">{n.summary.text}</p>
+      ) : evidence.length > 0 && (
         <ul className="sl-coach">{evidence.map((e) => <li key={e.key}>{e.text}</li>)}</ul>
       )}
 
@@ -79,9 +81,11 @@ export default function NapCard({ s, energy }) {
 }
 
 // Insights: what Progress has learned about your naps.
-export function NapInsights({ s }) {
+// `worked`: analyse().worked — so this card can point at the warning-day finding instead of seeming to argue with it.
+export function NapInsights({ s, worked }) {
   const n = s.nap;
   if (!n || n.napDays === 0) return null;
+  const onWarningDays = worked?.ready && worked.tips.some((t) => t.key === 'nap');
   return (
     <section className="card sleep">
       <div className="card-head"><h3>Your naps</h3><span className="muted small">{n.learned ? n.confidence.toLowerCase() : 'learning'} · {n.napDays} nap {n.napDays === 1 ? 'day' : 'days'}</span></div>
@@ -90,10 +94,14 @@ export function NapInsights({ s }) {
         <div><span>Usual length</span><strong>{n.usual.min != null ? fmtMinutes(n.usual.min) : '–'}</strong></div>
         <div><span>Usual start</span><strong>{n.usual.start != null ? fmtClock(n.usual.start) : '–'}</strong></div>
       </div>
+      {n.summary && <p className="sl-summary">{n.summary.text}</p>}
       {n.effects.length > 0 ? (
         <ul className="sl-coach">{n.effects.map((e) => <li key={e.key}>{e.text}</li>)}</ul>
       ) : (
         <p className="muted small">Progress needs at least 5 days with a nap and 5 without, plus the nights and check-ins after them, before it can say how naps affect you.</p>
+      )}
+      {onWarningDays && (
+        <p className="muted small">On warning days specifically, napping went with avoiding a crash — see “What’s worked for you”. That looks only at days you were close to the edge; this card looks at every nap.</p>
       )}
       <p className="muted small">Naps usually happen on harder days, so these compare the day <i>after</i> a nap. They’re patterns in your own data, not proof of cause.</p>
     </section>

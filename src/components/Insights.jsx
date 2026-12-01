@@ -19,6 +19,7 @@ const fmt = (v) => (v == null ? '–' : Math.round(v).toLocaleString('en-GB'));
 const PILL = {
   strong: ['Consistent pattern', 'strong'],
   emerging: ['Early pattern', 'emerging'],
+  mixed: ['Mixed signals', 'emerging'],
   none: ['No clear effect', 'none'],
   insufficient: ['Needs more data', 'none'],
 };
@@ -159,7 +160,7 @@ export default function Insights({ a, research, onReview, demo }) {
       {specs.symptom && <TargetCard spec={specs.symptom} days={days30} crash />}
       {month ? <BudgetMonthCard a={a} rows={month} reference={model.reference} /> : specs.steps && <TargetCard spec={specs.steps} days={days30.slice(0, -1)} title="Steps vs your safe level" crash />}
       <SleepInsights s={model.sleep} />
-      <NapInsights s={model.sleep} />
+      <NapInsights s={model.sleep} worked={a.worked} />
 
       <section className="card">
         <div className="card-head"><h3>What’s worked for you</h3></div>
@@ -213,7 +214,7 @@ export default function Insights({ a, research, onReview, demo }) {
                 <div key={f.key} className="factor">
                   <div className="factor-top">
                     <strong>{f.label}</strong>
-                    <span className={`pill ${cls} ${f.strength !== 'none' && f.strength !== 'insufficient' ? (f.worsens ? 'worse' : 'better') : ''}`}>{label}</span>
+                    <span className={`pill ${cls} ${f.strength === 'strong' || f.strength === 'emerging' ? (f.worsens ? 'worse' : 'better') : ''}`}>{label}</span>
                   </div>
                   <p>{f.text}</p>
                 </div>

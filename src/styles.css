@@ -651,6 +651,7 @@ textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); bo
 .sl-coach { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 8px; }
 .sl-coach li { font-size: 14.5px; line-height: 1.45; padding-left: 14px; position: relative; }
 .sl-coach li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.sl-summary { font-size: 15px; line-height: 1.45; font-weight: 600; margin: 4px 0 10px; }
 .sl-foot { padding-top: 10px; border-top: 1px solid var(--line); margin: 0; }
 
 /* ---------- Recovery (100% = your normal) ---------- */

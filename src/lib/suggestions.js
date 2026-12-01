@@ -227,32 +227,14 @@ export function noticings(a) {
     }
   }
 
-  // Rest breaks
-  const restEffect = () => {
-    const hi = [], lo = [];
-    for (let i = 0; i < t; i++) {
-      const r = days[i].checkin?.rests;
-      const next = days[i + 1]?.symptom;
-      if (r == null || next == null) continue;
-      (r >= 2 ? hi : lo).push(next);
-    }
-    return hi.length >= 4 && lo.length >= 4 ? mean(lo) - mean(hi) : null;
-  };
-  const re = restEffect();
-  if (re != null && re >= 0.5) out.push({ tone: 'good', score: 4, title: 'Rest breaks are working', text: `The day after you took 3 or more rest breaks, symptoms averaged ${re.toFixed(1)} points lower.` });
-
-  // Screens
-  const screenEffect = () => {
-    const hi = [], lo = [];
-    for (let i = 0; i < t; i++) {
-      const s = screenHours(days[i]).total, next = days[i + 1]?.symptom;
-      if (s == null || next == null) continue;
-      (s >= 5 ? hi : lo).push(next);
-    }
-    return hi.length >= 4 && lo.length >= 4 ? mean(hi) - mean(lo) : null;
-  };
-  const se = screenEffect();
-  if (se != null && se >= 0.7) out.push({ tone: 'watch', score: 3, title: 'Long screen days cost you', text: `After days with 5+ hours of screens, symptoms were ${se.toFixed(1)} points higher the next day.` });
+  // Rest breaks and screens: taken from the same analysis as "What affects you", so the two never disagree
+  // (these used to be worked out separately and could say "Long screen days cost you" next to "No clear link").
+  const factor = (key) => (a.factors || []).find((f) => f.key === key);
+  const real = (f) => f && (f.strength === 'strong' || f.strength === 'emerging');
+  const fr = factor('rest');
+  if (real(fr) && !fr.worsens) out.push({ tone: 'good', score: 4, title: 'Rest breaks are working', text: fr.text });
+  const fs = factor('screen');
+  if (real(fs) && fs.worsens) out.push({ tone: 'watch', score: 3, title: 'Long screen days cost you', text: fs.text });
 
   // Heart-rate triggers
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;

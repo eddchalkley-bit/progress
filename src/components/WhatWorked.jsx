@@ -13,9 +13,10 @@ export default function WhatWorked({ a, level, compact = false }) {
         <>
           <p className="worked-lead">
             You’ve been close to the edge <strong>{w.events}</strong> times and avoided a crash <strong>{w.avoided}</strong> of them.
-            {w.tips.length > 0 ? ' When you avoided one, over the next two days you:' : ' Not enough difference yet to say what made it work.'}
+            {w.tips.length > 0 ? ' When you avoided one, that day and the next you:' : ' Not enough difference yet to say what made it work.'}
           </p>
           {w.tips.length > 0 && <ul className="worked-list">{w.tips.map((t) => <li key={t.key}>{t.text}</li>)}</ul>}
+          {w.tips.length > 0 && w.crashed >= 2 && <p className="muted small">Figures in brackets are from the {w.crashed} times you did crash.</p>}
         </>
       ) : (
         <p className="worked-lead muted">
