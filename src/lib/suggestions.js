@@ -147,16 +147,19 @@ export function noticings(a) {
     let n = 0, s = 0;
     for (let i = Math.max(0, from); i < to; i++) {
       const d = days[i];
-      if (d.symptom == null || sb[i] == null) continue;
-      n++; if (!flags[i] && d.symptom <= sb[i] + 1) s++;
+      const u = sb[i] ?? a.baseline.symptom;
+      if (d.symptom == null || u == null) continue;
+      n++; if (!flags[i] && d.symptom <= u + 1) s++;
     }
     return n >= 7 ? s / n : null;
   };
-  const now14 = steadyPct(t - 13, t + 1), prev14 = steadyPct(t - 27, t - 13);
-  if (now14 != null && prev14 != null) {
-    const d = Math.round((now14 - prev14) * 100);
-    if (d >= 10) out.push({ tone: 'good', score: 3, title: 'More steady days', text: `${Math.round(now14 * 100)}% of the last two weeks were steady, up from ${Math.round(prev14 * 100)}% the fortnight before.` });
-    else if (d <= -15) out.push({ tone: 'watch', score: 4, title: 'Fewer steady days', text: `${Math.round(now14 * 100)}% of the last two weeks were steady, down from ${Math.round(prev14 * 100)}%. Worth easing back for a few days.` });
+  // Same window and rule as "Is it getting better?" on Insights (30 days vs the 30 before), so the
+  // two never give different steady-day figures.
+  const now30 = steadyPct(t - 29, t + 1), prev30 = steadyPct(t - 59, t - 29);
+  if (now30 != null && prev30 != null) {
+    const d = Math.round((now30 - prev30) * 100);
+    if (d >= 10) out.push({ tone: 'good', score: 3, title: 'More steady days', text: `${Math.round(now30 * 100)}% of the last 30 days were steady, up from ${Math.round(prev30 * 100)}% the 30 days before.` });
+    else if (d <= -10) out.push({ tone: 'watch', score: 4, title: 'Fewer steady days', text: `${Math.round(now30 * 100)}% of the last 30 days were steady, down from ${Math.round(prev30 * 100)}%. Worth easing back for a few days.` });
   }
 
   // Crashes: last 30 vs previous 30

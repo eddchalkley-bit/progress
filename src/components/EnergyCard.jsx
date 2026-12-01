@@ -10,11 +10,34 @@ const hhmm = (h) => `${String(h).padStart(2, '0')}:00`;
 // Today's energy in plain terms: what you have, what you've used, and a rough pace for the rest of the day.
 // e = energyBudget(...) — worked out once in Today so the sleep card shows the same numbers.
 // Units are turned into "steps' worth" using today's step budget, so this card and the Steps tile agree.
-export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allowance = null, now = new Date() }) {
+const fmtHM = (min) => (min == null ? '–' : min >= 60 ? `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, '0')}m` : `${Math.round(min)}m`);
+
+// Screens aren't counted in the budget, but they're part of the day's load, so they sit here rather than on their own card.
+function Screens({ sc }) {
+  if (!sc || sc.total == null) return null;
+  const pct = sc.budget ? Math.min(100, (sc.total / sc.budget) * 100) : null;
+  const over = sc.budget != null && sc.total > sc.budget;
+  return (
+    <div className="en-screens">
+      <div className="en-parts-h">Screens today</div>
+      <div className="en-scr-row">
+        <b>{fmtHM(sc.total * 60)}</b>
+        {sc.budget ? <span className="muted small">of about {fmtHM(sc.budget * 60)}</span> : null}
+      </div>
+      {pct != null && <div className="st-track"><div className={`st-fill ${over ? 'over' : ''}`} style={{ width: `${pct}%` }} /></div>}
+      <div className="ps-legend">
+        <span><i className="sw-l" />Laptop / work {fmtHM(sc.laptop != null ? sc.laptop * 60 : null)}{sc.laptopOpen != null && <b className="live"> · on now {fmtHM(sc.laptopOpen)}</b>}</span>
+        <span><i className="sw-p" />Phone {fmtHM(sc.phone != null ? sc.phone * 60 : null)}</span>
+      </div>
+    </div>
+  );
+}
+
+export default function EnergyCard({ e, onLogCrash, recovery, steps = null, screens = null, now = new Date() }) {
   if (!e.ready) {
     return (
       <section className="card energy">
-        <div className="card-head"><h3>Today’s energy</h3></div>
+        <div className="card-head"><h3>Today’s budget</h3></div>
         <p className="muted small">
           Your energy budget appears once Progress has about a week of Watch data
           {e.daysNeeded ? ` — roughly ${e.daysNeeded} more day${e.daysNeeded === 1 ? '' : 's'}` : ''}.
@@ -41,7 +64,7 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
     return (
       <section className={`card energy energy-${e.status === 'red' ? 'red' : 'amber'}`} aria-labelledby="energy-h">
         <div className="card-head">
-          <h3 id="energy-h">Today’s energy</h3>
+          <h3 id="energy-h">Today’s budget</h3>
           <span className="t-pill warn">Rest day</span>
         </div>
         <div className="en-hero">
@@ -81,6 +104,8 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
             </div>
           </div>
         )}
+
+        <Screens sc={screens} />
 
         <div className="en-guide">
           <span className="en-guide-k">Today</span>
@@ -131,14 +156,12 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
   return (
     <section className={`card energy energy-${e.status}`} aria-labelledby="energy-h">
       <div className="card-head">
-        <h3 id="energy-h">Today’s energy</h3>
+        <h3 id="energy-h">Today’s budget</h3>
         <span className={`t-pill ${e.status === 'green' ? 'good' : e.status === 'amber' ? 'warn' : 'bad'}`}>{STATUS[e.status]}</span>
       </div>
 
       <div className="en-block">
-        <div className="en-block-h"><span>Whole day: steps, heart rate and stress</span></div>
-        <div className="en-block-big">{e.status === 'red' ? 'Rest for the rest of the day' : e.used > e.budget ? 'Over today’s budget' : show(left)}</div>
-        {e.status !== 'red' && e.used <= e.budget && <div className="en-block-cap">{unitWord} left in today’s budget</div>}
+        <div className="en-block-cap en-lead">Everything that uses energy — steps, heart rate and stress — on one scale, against your budget, your usual day and your crash line.</div>
         {e.status !== 'red' && e.used > e.budget && <div className="en-block-cap">{show(e.used - e.budget)} {unitWord} over, {show(e.crashLine - e.used > 0 ? e.crashLine - e.used : 0)} before your crash line</div>}
 
         <div className="en-track" role="img" aria-label={`Used ${show(e.used)} of a ${show(e.budget)} ${unitWord} budget; usual day ${show(usual)}; crash line ${show(e.crashLine)}`}>
@@ -155,8 +178,8 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
 
         <div className="en-labels">
           <div><b>{show(e.used)}</b><span>Used so far</span></div>
-          <div><b>{show(e.budget)}</b><span>Today’s budget</span></div>
-          {usual > 0 && <div><b>{show(usual)}</b><span>Your usual day</span></div>}
+          <div><b>{show(e.budget)}</b><span>Budget</span></div>
+          {usual > 0 && <div><b>{show(usual)}</b><span>Usual day</span></div>}
           <div className="en-crash"><b>{show(e.crashLine)}</b><span>Crash line</span></div>
         </div>
       </div>
@@ -190,6 +213,8 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, allo
           </div>
         )}
       </div>
+
+      <Screens sc={screens} />
 
       {(paceLine || marks.length > 0) && (
         <div className="en-guide">

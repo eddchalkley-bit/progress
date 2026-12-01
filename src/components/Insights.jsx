@@ -87,6 +87,10 @@ export default function Insights({ a, research, onReview, demo }) {
 
       <Trends a={a} />
 
+      <div className="section-label">
+        <h2>Your normal</h2>
+        <p className="muted small">The levels everything else is compared with.</p>
+      </div>
       <MorningEvening a={a} />
 
       <section className="card">
@@ -103,12 +107,15 @@ export default function Insights({ a, research, onReview, demo }) {
       </section>
 
       <div className="section-label">
-        <h2>Last 30 days</h2>
-        <p className="muted small">Red dots under each chart mark crash days.</p>
-        <TargetLegend crash />
+        <h2>What shapes your days</h2>
+        <p className="muted small">Your budget, sleep, naps and the things that come before a crash, learned from your own data.</p>
       </div>
-      {specs.symptom && <TargetCard spec={specs.symptom} days={days30} crash />}
-      {month ? <BudgetMonthCard a={a} rows={month} reference={model.reference} /> : specs.steps && <TargetCard spec={specs.steps} days={days30.slice(0, -1)} title="Steps vs your safe level" crash />}
+      {month ? <BudgetMonthCard a={a} rows={month} reference={model.reference} /> : specs.steps && (
+        <>
+          <TargetLegend crash />
+          <TargetCard spec={specs.steps} days={days30.slice(0, -1)} title="Steps vs your safe level" crash />
+        </>
+      )}
       <SleepInsights s={model.sleep} />
       <NapInsights s={model.sleep} worked={a.worked} />
 
@@ -176,6 +183,10 @@ export default function Insights({ a, research, onReview, demo }) {
         <p className="muted small footnote">Activity is compared only from settled days, so rest during a crash doesn’t skew it. These are patterns in your own data, not diagnoses — worth sharing with your GP or long Covid clinic.</p>
       </section>
 
+      <div className="section-label">
+        <h2>The evidence behind Progress</h2>
+        <p className="muted small">What pacing research says, and new studies as they come out.</p>
+      </div>
       <Evidence />
       <Research research={research} onReview={onReview} demo={demo} />
     </div>
