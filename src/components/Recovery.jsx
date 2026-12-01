@@ -56,7 +56,7 @@ export function RecoveryCard({ a, sleep, energy }) {
       </div>
       <p className="rec-reason">{r.reason}</p>
       {budgetPct != null ? (
-        <p className="rec-limit"><b>Today:</b> {budgetPct <= 5 ? 'a rest day, with nothing to spend.' : <>your budget is about <b>{budgetPct}%</b> of a usual day.</>}<span className="muted small"> Recovery is one input; the last two days and last night’s sleep count too. See Today’s energy.</span></p>
+        <p className="rec-limit"><b>Today:</b> {budgetPct <= 5 ? 'a rest day, with nothing to spend.' : <>your budget is about <b>{budgetPct}%</b> of a usual day.</>}<span className="muted small"> Recovery is one input; the last two days and last night’s sleep count too. See Today’s budget.</span></p>
       ) : (
         <p className="rec-limit"><b>Today:</b> aim for no more than about <b>{limit}%</b> of a usual day’s activity.{capped && <span className="muted small"> Your body signals say {bodyLimit}%, but last night’s sleep holds it down.</span>}</p>
       )}

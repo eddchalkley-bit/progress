@@ -320,7 +320,7 @@ export default function Settings({ token, onToken, session, account, onSignOut, 
             <li>Same again with <b>When Turning Off</b> and <code>event</code> = <code>stop</code>.</li>
           </ol>
           <p><b>Option B — one tap.</b> New shortcut <b>Laptop</b>: Get Contents of URL as above with <code>event</code> = <code>toggle</code>, then Show Result. Add it to your watch face or Home Screen; tap once to start, again to stop (“Laptop time stopped — 1h 45m”).</p>
-          <div className="tip">A forgotten session stops counting after 10 hours. Today’s plan shows how long the laptop has been on and nudges you to break after 45 minutes.</div>
+          <div className="tip">A forgotten session stops counting after 10 hours. The Today screen shows how long the laptop has been on and nudges you to break after 45 minutes.</div>
         </Guide>
 
         <Guide title="8 · Add Progress to your Home Screen" sub="So it opens like an app">

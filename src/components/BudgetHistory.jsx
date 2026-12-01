@@ -99,7 +99,7 @@ export function BudgetMonthCard({ a, rows, reference }) {
       {ca.over.n > 0 && ca.ok.n > 0 && (
         <p>A crash followed <b>{ca.over.crash} of {ca.over.n}</b> over-budget days, and <b>{ca.ok.crash} of {ca.ok.n}</b> days within budget.</p>
       )}
-      <p className="muted small">Same budget as Today’s energy, in steps’ worth. It comes from your sleep and the two days before each morning. Patterns in your own data, not proof of cause.</p>
+      <p className="muted small">Same budget as on the Today screen, in steps’ worth. It comes from your sleep and the two days before each morning. Patterns in your own data, not proof of cause.</p>
     </section>
   );
 }

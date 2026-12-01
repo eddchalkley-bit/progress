@@ -5,7 +5,6 @@ import WhatWorked from './WhatWorked.jsx';
 import PageHeader from './PageHeader.jsx';
 import { noticings } from '../lib/suggestions.js';
 import { SpikesCard } from './Spikes.jsx';
-import { fmtHM } from '../lib/screens.js';
 import { RecoveryCard, BalanceCard } from './Recovery.jsx';
 import EnergyCard from './EnergyCard.jsx';
 import SleepCard from './SleepCard.jsx';
@@ -96,31 +95,68 @@ function HeroMeter({ e, recovery }) {
 }
 
 
-// Morning stability: how settled your body's signals are this morning, against your own normal.
-function StabilityCard({ a }) {
+// This morning: how settled your body is (stability score), with the three numbers behind it.
+// One card instead of three (stability list, at-a-glance tiles, "why today's status"), so each
+// reading appears once.
+function MorningCard({ a, sleep: sl }) {
   const st = morningStability(a);
-  if (!st) return null;
-  const tone = st.score >= 4 ? 'good' : st.score === 3 ? 'mid' : 'low';
+  const days = a.days, t = days[days.length - 1], y = days[days.length - 2] || {};
+  const b = a.baseline;
+  const tiles = [];
+  const sleep = t.sleep_min;
+  tiles.push({
+    key: 'sleep', label: 'Sleep', value: sleep != null ? fmtMinutes(sleep) : '–',
+    tone: sleep == null ? '' : sleep >= sl.need - 15 ? 'ok' : sleep >= sl.need - 60 ? 'warn' : 'bad',
+    note: sleep == null ? 'No data yet' : sleep >= sl.need - 15 ? `Met your ${fmtMinutes(sl.need)}` : `${fmtMinutes(sl.need - sleep)} under need`,
+  });
+  const rhr = t.rhr ?? y.rhr;
+  const rd = rhr != null && b.rhr != null ? rhr - b.rhr : null;
+  tiles.push({
+    key: 'rhr', label: 'Resting HR', value: rhr != null ? `${Math.round(rhr)}` : '–', unit: 'bpm',
+    tone: rd == null ? '' : rd >= 5 ? 'bad' : rd >= 3 ? 'warn' : 'ok',
+    note: rd == null ? 'Learning' : Math.abs(rd) < 3 ? 'Your normal' : `${rd > 0 ? '+' : '−'}${Math.abs(Math.round(rd))} vs normal`,
+  });
+  const hrv = t.hrv ?? y.hrv;
+  const hp = hrv != null && b.hrv ? (hrv - b.hrv) / b.hrv : null;
+  tiles.push({
+    key: 'hrv', label: 'HRV', value: hrv != null ? `${Math.round(hrv)}` : '–', unit: 'ms',
+    tone: hp == null ? '' : hp <= -0.2 ? 'bad' : hp <= -0.1 ? 'warn' : 'ok',
+    note: hp == null ? 'Learning' : Math.abs(hp) < 0.1 ? 'Your normal' : `${hp > 0 ? '+' : '−'}${Math.abs(Math.round(hp * 100))}% vs normal`,
+  });
+  const tone = st ? (st.score >= 4 ? 'good' : st.score === 3 ? 'mid' : 'low') : '';
+  // The tiles already show sleep, resting HR and HRV; only list what they don't (symptoms, a crash).
+  const extra = st ? st.factors.filter((f) => !['sleep', 'rhr', 'hrv'].includes(f.key) && f.level !== 'ok') : [];
   return (
     <section className="card stab">
       <div className="card-head">
-        <h3>Morning stability</h3>
-        <span className="muted small">beta</span>
+        <h3>This morning</h3>
+        {st && <span className="muted small">stability · beta</span>}
       </div>
-      <div className="stab-top">
-        <div className={`stab-score ${tone}`}><span>{st.score}</span><small>/ 5</small></div>
-        <div>
-          <div className="stab-word">{st.word}</div>
-          <div className="muted small">{st.score >= 4 ? 'Your body’s signals are close to normal.' : st.score === 3 ? 'A few signals are off your normal. Keep the day gentle.' : 'Several signals are off your normal. Plan a low-demand day.'}</div>
-        </div>
+      {st && (
+        <>
+          <div className="stab-top">
+            <div className={`stab-score ${tone}`}><span>{st.score}</span><small>/ 5</small></div>
+            <div>
+              <div className="stab-word">{st.word}</div>
+              <div className="muted small">{st.score >= 4 ? 'Your body’s signals are close to normal.' : st.score === 3 ? 'A few signals are off your normal. Keep the day gentle.' : 'Several signals are off your normal. Plan a low-demand day.'}</div>
+            </div>
+          </div>
+          <div className={`stab-pips ${tone}`} role="img" aria-label={`${st.score} out of 5`}>
+            {[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= st.score ? 'on' : ''} />)}
+          </div>
+        </>
+      )}
+      <div className="m-tiles">
+        {tiles.map((x) => (
+          <div key={x.key} className={`m-tile ${x.tone}`}>
+            <div className="g-label">{x.label}</div>
+            <div className="m-value">{x.value}{x.unit && <span className="unit"> {x.unit}</span>}</div>
+            <div className="g-note"><i className="g-dot" />{x.note}</div>
+          </div>
+        ))}
       </div>
-      <div className={`stab-pips ${tone}`} role="img" aria-label={`${st.score} out of 5`}>
-        {[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= st.score ? 'on' : ''} />)}
-      </div>
-      <ul className="stab-list">
-        {st.factors.map((f) => <li key={f.key} className={f.level}>{f.text}</li>)}
-      </ul>
-      <p className="muted small stab-foot">Compared with your own normal days, leaving crash days out. A guide, not a prediction: if it disagrees with how you feel, trust how you feel.{st.partial ? ' Some signals are missing today, so this is based on fewer inputs.' : ''}</p>
+      {extra.length > 0 && <ul className="stab-list">{extra.map((f) => <li key={f.key} className={f.level}>{f.text}</li>)}</ul>}
+      <p className="muted small stab-foot">Against your own normal days, leaving crash days out. A guide, not a prediction: if it disagrees with how you feel, trust how you feel.{st?.partial ? ' Some signals are missing today.' : ''}</p>
     </section>
   );
 }
@@ -142,7 +178,6 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
   const { plan, sleep, energy } = m;
   const week = budgetHistory(a, m, 7);
   const notes = noticings(a);
-  const planMax = plan.budget ? Math.max(plan.budget, plan.steps) * 1.1 : 1;
 
   const dateLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const hasAm = t.morning != null;
@@ -191,6 +226,12 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
           <h2>{s.title}</h2>
           <p>{s.advice}</p>
           <HeroMeter e={energy} recovery={plan.recovery} />
+          {s.reasons.length > 0 && (
+            <details className="hero-why">
+              <summary>Why {s.level === 'green' ? 'a steady day' : s.level === 'building' ? 'this' : 'this status'}?</summary>
+              <ul>{s.reasons.map((r, i) => <li key={i} className={r.level}>{r.text}</li>)}</ul>
+            </details>
+          )}
         </section>
       )}
 
@@ -206,15 +247,13 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
       {plan.tips.length > 0 && (
         <section className="card tip-card">
           <div className="card-head"><h3>Today</h3><span className="muted small">Rest breaks: {plan.restTarget}</span></div>
-          <ul className="tips">{plan.tips.slice(0, 3).map((tip) => <li key={tip.id}>{tip.text}</li>)}</ul>
+          <ul className="tips">{plan.tips.slice(0, 4).map((tip) => <li key={tip.id}>{tip.text}</li>)}</ul>
         </section>
       )}
 
-      <StabilityCard a={a} />
+      <MorningCard a={a} sleep={sleep} />
 
-      <Glance a={a} plan={plan} sleep={sleep} />
-
-      <EnergyCard e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.budget} onLogCrash={() => onCheckIn(undefined, 'evening')} />
+      <EnergyCard e={energy} recovery={plan.recovery} steps={t.steps} screens={plan.screens} onLogCrash={() => onCheckIn(undefined, 'evening')} />
 
       <details className="more">
         <summary>
@@ -246,55 +285,9 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
       <details className="more">
         <summary>
           <span>More detail</span>
-          <span className="muted small">why today’s status · plan · patterns · charts</span>
+          <span className="muted small">patterns · heart-rate ceiling · last 14 days</span>
         </summary>
         <div className="more-body">
-          {s.reasons.length > 0 && (
-            <section className="card">
-              <div className="card-head"><h3>Why today’s status</h3></div>
-              <ul className="reasons plain-reasons">{s.reasons.map((r, i) => <li key={i} className={r.level}>{r.text}</li>)}</ul>
-            </section>
-          )}
-
-          <section className="card plan">
-            <div className="card-head">
-              <h3>Today’s plan</h3>
-              {plan.restDay && plan.budget ? <span className="t-pill warn">Rest day</span> : plan.budget && plan.factor < 1 && <span className="muted small">{Math.round(plan.factor * 100)}% of your usual budget</span>}
-            </div>
-            {plan.budget ? (
-              <>
-                <div className="big">{fmt(plan.steps)}<span className="unit"> / ~{fmt(plan.budget)} steps</span></div>
-                <div className="env-bar" role="img" aria-label={`${fmt(plan.steps)} of about ${fmt(plan.budget)} steps`}>
-                  <div className={`env-fill ${plan.steps > plan.budget ? 'over' : ''}`} style={{ width: `${Math.min(100, (plan.steps / planMax) * 100)}%` }} />
-                  {plan.hourFrac > 0.05 && plan.hourFrac < 1 && <div className="env-now" style={{ left: `${(plan.byNow / planMax) * 100}%` }} />}
-                  <div className="env-mark safe" style={{ left: `${(plan.budget / planMax) * 100}%` }} />
-                </div>
-                <div className="plan-scale">
-                  {plan.hourFrac > 0.05 && plan.hourFrac < 1 ? <span><i className="dot-now" />Even pace by now: ~{fmt(plan.byNow)}</span> : <span />}
-                  <span><i className="dot-limit" />{plan.restDay ? 'Essentials allowance' : 'Today’s budget'}</span>
-                </div>
-                {plan.pace && <p className={`pace ${plan.pace.tone}`}>{plan.pace.text}</p>}
-              </>
-            ) : plan.restDay ? (
-              <p className="muted small">Rest day: no step budget today, because the last two days used it up. Keep steps to the essentials. Steps so far: {fmt(t.steps)}.</p>
-            ) : (
-              <p className="muted small">A step budget appears once Progress has learned your safe step level — about two weeks of check-ins. Steps today: {fmt(t.steps)}.</p>
-            )}
-            {plan.screens.total != null && (
-              <div className="plan-screens">
-                <div className="ps-head">
-                  <span>Screens today</span>
-                  <strong>{fmtHM(plan.screens.total * 60)}{plan.screens.budget ? <span className="unit"> / ~{fmtHM(plan.screens.budget * 60)}</span> : null}</strong>
-                </div>
-                <div className="ps-legend">
-                  <span><i className="sw-l" />Laptop / work {fmtHM(plan.screens.laptop != null ? plan.screens.laptop * 60 : null)}{plan.screens.laptopOpen != null && <b className="live"> · on now {fmtHM(plan.screens.laptopOpen)}</b>}</span>
-                  <span><i className="sw-p" />Phone {fmtHM(plan.screens.phone != null ? plan.screens.phone * 60 : null)}</span>
-                </div>
-              </div>
-            )}
-            {plan.tips.length > 3 && <ul className="tips">{plan.tips.slice(3).map((tip) => <li key={tip.id}>{tip.text}</li>)}</ul>}
-          </section>
-
           {notes.length > 0 && (
             <section className="card">
               <div className="card-head"><h3>Things I’ve noticed</h3></div>
@@ -332,64 +325,6 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
       </details>
     </div>
   );
-}
-
-// Four numbers that answer "how am I doing?" at a glance.
-function Glance({ a, plan, sleep: sl }) {
-  const days = a.days, t = days[days.length - 1], y = days[days.length - 2] || {};
-  const b = a.baseline;
-  const tiles = [];
-
-  const sleep = t.sleep_min;
-  tiles.push({
-    label: 'Sleep', value: sleep != null ? fmtMinutes(sleep) : '–', sub: 'last night',
-    tone: sleep == null ? '' : sleep >= sl.need - 15 ? 'ok' : sleep >= sl.need - 60 ? 'warn' : 'bad',
-    note: sleep == null ? 'No data yet' : sleep >= sl.need - 15 ? `Met your ${fmtMinutes(sl.need)}` : `${fmtMinutes(sl.need - sleep)} under your need`,
-  });
-
-  const rhr = t.rhr ?? y.rhr;
-  const rd = rhr != null && b.rhr != null ? rhr - b.rhr : null;
-  tiles.push({
-    label: 'Resting heart', value: rhr != null ? `${Math.round(rhr)}` : '–', unit: 'bpm', sub: '',
-    tone: rd == null ? '' : rd >= 5 ? 'bad' : rd >= 3 ? 'warn' : 'ok',
-    note: rd == null ? 'Learning your normal' : Math.abs(rd) < 3 ? 'Your normal' : `${rd > 0 ? '+' : '−'}${Math.abs(Math.round(rd))} vs normal`,
-  });
-
-  const hrv = t.hrv ?? y.hrv;
-  const hp = hrv != null && b.hrv ? (hrv - b.hrv) / b.hrv : null;
-  tiles.push({
-    label: 'HRV', value: hrv != null ? `${Math.round(hrv)}` : '–', unit: 'ms', sub: '',
-    tone: hp == null ? '' : hp <= -0.2 ? 'bad' : hp <= -0.1 ? 'warn' : 'ok',
-    note: hp == null ? 'Learning your normal' : Math.abs(hp) < 0.1 ? 'Your normal' : `${hp > 0 ? '+' : '−'}${Math.abs(Math.round(hp * 100))}% vs normal`,
-  });
-
-  const steps = t.steps;
-  let stepTone = '', stepNote = b.steps ? `Usually ~${fmtK(b.steps)}` : 'So far today';
-  if (plan.restDay) {
-    stepNote = plan.budget ? `Rest day · ~${fmtK(plan.budget)} essentials` : 'Rest day · essentials only';
-    stepTone = plan.budget && steps > plan.budget ? 'warn' : 'ok';
-  } else if (plan.budget) {
-    stepNote = `of ~${fmtK(plan.budget)} budget`;
-    stepTone = steps > plan.budget ? 'bad' : plan.pace?.tone === 'warn' ? 'warn' : 'ok';
-  }
-  tiles.push({ label: 'Steps today', value: steps != null ? fmtK(steps) : '–', sub: '', tone: stepTone, note: stepNote });
-
-  return (
-    <section className="glance" aria-label="At a glance">
-      {tiles.map((x) => (
-        <div key={x.label} className={`g-tile ${x.tone}`}>
-          <div className="g-label">{x.label}</div>
-          <div className="g-value">{x.value}{x.unit && <span className="unit"> {x.unit}</span>}</div>
-          <div className="g-note"><i className="g-dot" />{x.note}</div>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function fmtK(v) {
-  if (v == null) return '–';
-  return v >= 10000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString('en-GB');
 }
 
 // How you feel right now, in plain words, with each symptom shown on its own

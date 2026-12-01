@@ -80,7 +80,7 @@ export default function SleepCard({ s, energy }) {
         </div>
         <p>{pct <= -3
           ? `A short or restless night lowers today’s budget${lowerBy ? ` by about ${lowerBy.toLocaleString('en-GB')} steps’ worth` : ''}${s.napLift > 0 ? ' (your nap has already won some back)' : ''}. That’s on top of anything carried over from busy days.`
-          : 'Sleep isn’t holding you back today. Your budget is set by the last two days and today’s status: see Today’s energy.'}</p>
+          : 'Sleep isn’t holding you back today. Your budget is set by the last two days and today’s status: see Today’s budget.'}</p>
       </div>
 
       <WeekChart s={s} />
