@@ -29,7 +29,7 @@ export function BudgetWeekCard({ a, rows, reference }) {
               <span className="bal-val">
                 <b>{r.did != null ? r100(r.did) : '–'}</b>
                 <small className={r.over ? 'over' : ''}>
-                  {r.limit == null ? 'no budget yet' : over > 0 ? `${r.over ? 'over' : 'just over'} by ${r100(over)}` : `budget ${r100(r.limit)}`}
+                  {r.limit == null ? 'no budget yet' : r.over ? `over by ${r100(over)}` : over >= 50 ? `just over budget ${r100(r.limit)}` : `budget ${r100(r.limit)}`}
                 </small>
               </span>
             </div>

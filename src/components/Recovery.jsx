@@ -135,7 +135,7 @@ export function BalanceCard({ a }) {
               <span className="bal-val">
                 <b>{did != null ? `${did}%` : '–'}</b>
                 <small className={r.over ? 'over' : ''}>
-                  {r.limit == null ? 'no limit yet' : over > 0 ? `${r.over ? 'over' : 'just over'} by ${over}` : `limit ${r.limit}`}
+                  {r.limit == null ? 'no limit yet' : r.over ? `over by ${over}` : over > 0 ? `just over limit ${r.limit}` : `limit ${r.limit}`}
                 </small>
               </span>
             </div>

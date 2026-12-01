@@ -1038,3 +1038,5 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 .card-head > span, .card-head > .muted { white-space: nowrap; flex-shrink: 0; }
 .card-head > .t-pill { flex-shrink: 1; white-space: normal; text-align: right; }
 .tr-tile strong small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.field-top > span:first-child { white-space: nowrap; }
+.field-top > .muted { text-align: right; }

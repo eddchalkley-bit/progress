@@ -165,7 +165,11 @@ export function noticings(a) {
   }).length;
   if (days.length >= 50) {
     const c1 = startsIn(t - 29, t + 1), c0 = startsIn(t - 59, t - 29);
-    if (c1 < c0) out.push({ tone: 'good', score: 3, title: 'Fewer crashes', text: `${c1} ${c1 === 1 ? 'crash' : 'crashes'} in the last 30 days, compared with ${c0} the month before.` });
+    // Crash days too, so this agrees with "Is it getting better?" (fewer crashes can still mean more crash days).
+    const daysIn = (from, to) => flags.slice(Math.max(0, from), to).filter(Boolean).length;
+    const d1 = daysIn(t - 29, t + 1), d0 = daysIn(t - 59, t - 29);
+    if (c1 < c0 && d1 > d0 + 1) out.push({ tone: 'note', score: 3, title: 'Fewer crashes, but longer', text: `${c1} ${c1 === 1 ? 'crash' : 'crashes'} in the last 30 days, compared with ${c0} the month before, but ${d1} crash days against ${d0}. Resting early in a crash can help shorten it.` });
+    else if (c1 < c0) out.push({ tone: 'good', score: 3, title: 'Fewer crashes', text: `${c1} ${c1 === 1 ? 'crash' : 'crashes'} in the last 30 days, compared with ${c0} the month before.` });
     else if (c1 > c0 && c1 >= 2) out.push({ tone: 'watch', score: 3, title: 'More crashes this month', text: `${c1} crashes in the last 30 days, compared with ${c0} before. Your budget may need to come down for a while.` });
   }
 
