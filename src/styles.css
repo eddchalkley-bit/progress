@@ -1079,3 +1079,20 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 .en-labels { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
 .en-labels b { font-size: 16px; }
 .en-labels span { font-size: 11.5px; line-height: 1.25; }
+
+/* Energy zones: three plain zones and one marker */
+.zb { margin: 40px 0 12px; }
+.zb-bar { position: relative; height: 18px; border-radius: 999px; overflow: visible; background: var(--soft); }
+.zb-z { position: absolute; top: 0; bottom: 0; }
+.zb-z.ok { left: 0; background: color-mix(in srgb, var(--accent-2) 35%, var(--surface)); border-radius: 999px 0 0 999px; }
+.zb-z.push { background: color-mix(in srgb, var(--amber) 55%, var(--surface)); }
+.zb-z.crash { right: 0; background: color-mix(in srgb, var(--red) 55%, var(--surface)); border-radius: 0 999px 999px 0; }
+.zb-you { position: absolute; top: -7px; bottom: -7px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
+.zb-you span { position: absolute; bottom: calc(100% + 4px); right: -2px; font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.zb-key { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 8px; }
+.zb-key li { display: flex; gap: 10px; align-items: baseline; font-size: 14.5px; color: var(--muted); }
+.zb-key i { flex: none; width: 12px; height: 12px; border-radius: 4px; transform: translateY(1px); }
+.zb-key i.ok { background: color-mix(in srgb, var(--accent-2) 55%, var(--surface)); }
+.zb-key i.push { background: color-mix(in srgb, var(--amber) 80%, var(--surface)); }
+.zb-key i.crash { background: color-mix(in srgb, var(--red) 80%, var(--surface)); }
+.zb-key b { color: var(--ink); font-weight: 650; }

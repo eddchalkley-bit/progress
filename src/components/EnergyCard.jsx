@@ -124,12 +124,8 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, scre
 
 
   const left = e.budget - e.used;
-  const usual = k && e.usualDay ? e.usualDay : e.usualDay || 0;      // your usual day's load, same units
+  const usual = e.usualDay || 0;
   const max = Math.max(e.crashLine, e.used, e.budget, usual, 1) * 1.12;
-  // Labels: "Budget" hangs left of its mark, "Crash" right of its mark, "Usual day" is centred — so the usual
-  // label needs more clearance on the crash line's right-hand side, or the two print on top of each other.
-  const clear = (x, y, gap) => Math.abs(x - y) / max > gap;
-  const showUsual = clear(usual, e.budget, 0.14) && (usual < e.crashLine ? clear(usual, e.crashLine, 0.14) : clear(usual, e.crashLine, 0.26));
   const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
   // Every day carries some load from the two before; only the part above that is "because you were busy".
   const usualCarry = e.normal && usual ? e.normal - usual : 0;
@@ -164,24 +160,21 @@ export default function EnergyCard({ e, onLogCrash, recovery, steps = null, scre
         <div className="en-block-cap en-lead">Everything that uses energy — steps, heart rate and stress — on one scale, against your budget, your usual day and your crash line.</div>
         {e.status !== 'red' && e.used > e.budget && <div className="en-block-cap">{show(e.used - e.budget)} {unitWord} over, {show(e.crashLine - e.used > 0 ? e.crashLine - e.used : 0)} before your crash line</div>}
 
-        <div className="en-track" role="img" aria-label={`Used ${show(e.used)} of a ${show(e.budget)} ${unitWord} budget; usual day ${show(usual)}; crash line ${show(e.crashLine)}`}>
-          <div className="en-zone amber" style={{ left: pct(e.amberLine), width: `calc(${pct(e.crashLine)} - ${pct(e.amberLine)})` }} />
-          <div className="en-zone red" style={{ left: pct(e.crashLine) }} />
-          <div className="en-fill" style={{ width: pct(e.used) }}>
-            <div className="en-fill-stress" style={{ width: e.used ? `${(e.stress / e.used) * 100}%` : 0 }} />
+        <div className="zb" role="img" aria-label={`You have used ${show(e.used)}. Within budget up to ${show(e.budget)}, push zone up to ${show(e.crashLine)}, crash zone above that.`}>
+          <div className="zb-bar">
+            <div className="zb-z ok" style={{ width: pct(e.budget) }} />
+            <div className="zb-z push" style={{ left: pct(e.budget), width: `calc(${pct(e.crashLine)} - ${pct(e.budget)})` }} />
+            <div className="zb-z crash" style={{ left: pct(e.crashLine) }} />
+            <div className="zb-you" style={{ left: `min(${pct(e.used)}, 100%)` }}><span>You: {show(e.used)}</span></div>
           </div>
-          {e.byNow != null && <div className="en-now" style={{ left: pct(e.byNow) }} />}
-          {usual > 0 && <div className="en-mark usual" style={{ left: pct(usual) }}>{showUsual && <span>Usual day</span>}</div>}
-          <div className="en-mark budget" style={{ left: pct(e.budget) }}><span>Budget</span></div>
-          <div className="en-mark crash" style={{ left: pct(e.crashLine) }}><span>Crash</span></div>
         </div>
 
-        <div className="en-labels">
-          <div><b>{show(e.used)}</b><span>Used so far</span></div>
-          <div><b>{show(e.budget)}</b><span>Budget</span></div>
-          {usual > 0 && <div><b>{show(usual)}</b><span>Usual day</span></div>}
-          <div className="en-crash"><b>{show(e.crashLine)}</b><span>Crash line</span></div>
-        </div>
+        <ul className="zb-key">
+          <li><i className="ok" /><span><b>Within budget</b> up to {show(e.budget)}</span></li>
+          <li><i className="push" /><span><b>Push zone</b> {show(e.budget)} to {show(e.crashLine)}: more risk of a crash</span></li>
+          <li><i className="crash" /><span><b>Crash zone</b> above {show(e.crashLine)}</span></li>
+        </ul>
+        {usual > 0 && <div className="en-block-cap">Your usual day is about {show(usual)}.</div>}
       </div>
 
       <div className="en-parts" aria-label="What today’s number is made of">
