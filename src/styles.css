@@ -1096,3 +1096,71 @@ h4, .sl-label, .en-guide-k, .bal-after-k { font-size: 13.5px; font-weight: 600; 
 .zb-key i.push { background: color-mix(in srgb, var(--amber) 80%, var(--surface)); }
 .zb-key i.crash { background: color-mix(in srgb, var(--red) 80%, var(--surface)); }
 .zb-key b { color: var(--ink); font-weight: 650; }
+
+/* =====================================================================
+   v4 "Daylight": more air, one loud element (the status card), quieter cards,
+   a floating tab bar, bigger display type. Same colours and meaning as before.
+   ===================================================================== */
+:root { --wash: #DCEAFF; --radius: 22px; --shadow: 0 1px 1px rgba(15,30,61,0.04), 0 10px 28px -12px rgba(29,78,216,0.18); }
+:root[data-theme="dark"] { --wash: #14234A; --shadow: 0 1px 1px rgba(0,0,0,0.25), 0 12px 28px -14px rgba(0,0,0,0.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wash: #14234A; --shadow: 0 1px 1px rgba(0,0,0,0.25), 0 12px 28px -14px rgba(0,0,0,0.6); } }
+
+body { background: linear-gradient(180deg, var(--wash) 0, var(--bg) 360px) no-repeat, var(--bg); background-attachment: scroll; }
+.main { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); }
+.screen { gap: 16px; }
+
+/* Header: title is the first thing, sync is a quiet pill */
+.page-title h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.page-title .eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.sync { font-size: 12.5px; padding: 6px 12px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+
+/* Cards: borderless-feeling, lifted by shadow, roomier */
+.card { padding: 20px; border-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.card-head { margin-bottom: 12px; }
+.card-head h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; font-family: var(--display); }
+.g-tile, .signal { border-color: color-mix(in srgb, var(--line) 70%, transparent); }
+
+/* Status card: the one loud thing */
+.status { border-radius: 30px; padding: 24px 22px 22px; }
+.status h2 { font-size: 36px; letter-spacing: -0.03em; line-height: 1.04; margin: 8px 0 10px; }
+.status p { font-size: 16px; }
+.status-kicker { font-size: 13px; padding: 5px 11px 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.18); }
+.status-amber .status-kicker { background: rgba(20,33,61,0.1); }
+.hm { margin-top: 20px; padding-top: 0; border-top: 0; display: grid; gap: 12px; }
+.hm-g { background: rgba(255,255,255,0.13); border-radius: 18px; padding: 14px 16px 13px; }
+.status-amber .hm-g { background: rgba(20,33,61,0.07); }
+.hm-g-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.hm-g-top span { font-size: 14px; font-weight: 650; color: var(--hero-muted); }
+.hm-g-top b { font-family: var(--display); font-size: 26px; font-weight: 650; letter-spacing: -0.02em; color: var(--hero-ink); white-space: nowrap; }
+.hm-g-top small { font-family: var(--body); font-size: 14px; font-weight: 500; color: var(--hero-muted); letter-spacing: 0; }
+.hm-track { height: 12px; margin: 12px 0 9px; }
+.hm-fill.over { background: var(--hero-ink); box-shadow: 0 0 0 2px var(--hero); background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(0,0,0,0.2) 5px 8px); }
+.hm-g-cap { font-size: 13.5px; color: var(--hero-muted); line-height: 1.35; }
+.hm-big { font-size: 40px; }
+.hero-why summary { background: rgba(255,255,255,0.16); }
+
+/* Check-in: a clear primary action */
+.checkin-cta { border-radius: 999px; padding: 15px 18px 15px 24px; box-shadow: var(--shadow-lift); }
+.checkin-cta strong { font-size: 17px; font-weight: 700; }
+.checkin-cta .chev { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.2); font-size: 24px; opacity: 1; padding-bottom: 3px; }
+.checkin-cta.done { box-shadow: var(--shadow); }
+.checkin-cta.done .chev { background: var(--soft); color: var(--muted); }
+
+/* Floating tab bar */
+.tabbar { left: 50%; right: auto; transform: translateX(-50%); width: min(calc(100% - 24px), 420px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: 30px; padding: 7px 8px; box-shadow: 0 14px 34px -10px rgba(15,30,61,0.35); }
+.tab { max-width: none; }
+.tab.active { color: var(--accent); }
+.tab.active .tab-ico { background: var(--accent); color: var(--accent-ink); }
+
+/* Lists and details */
+.more { border-radius: var(--radius); }
+.section-label h2 { font-family: var(--display); font-size: 24px; letter-spacing: -0.02em; }
+
+/* Check-in button sits under the status card, so it stays quiet: white card, blue arrow */
+.checkin-cta, .checkin-cta.done { background: var(--surface); color: var(--ink); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); box-shadow: var(--shadow); }
+.checkin-cta:not(.done) { border: 2px solid var(--accent); }
+.checkin-cta span { opacity: 1; color: var(--muted); }
+.checkin-cta .chev { background: var(--accent); color: var(--accent-ink); }
+.checkin-cta.done .chev { background: var(--soft); color: var(--muted); }
+.tips li { line-height: 1.45; }
+.save-bar .primary:disabled { opacity: 1; background: var(--soft); color: var(--muted); box-shadow: 0 0 0 1px var(--line), 0 8px 18px -8px rgba(15,30,61,0.3); }

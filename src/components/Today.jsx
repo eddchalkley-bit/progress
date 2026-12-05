@@ -57,7 +57,7 @@ export function TargetCard({ spec, days, title, crash = false }) {
 
 
 // The one answer: how much is left today, in steps' worth, drawn inside the status card.
-function HeroMeter({ e, recovery }) {
+function HeroMeter({ e, recovery, steps = null, allowance = null }) {
   if (!e?.ready) return null;
   const k = e.stepsPerUnit;
   const show = (u) => (k ? fmt(Math.round((u * k) / 100) * 100) : fmt(u));
@@ -77,19 +77,34 @@ function HeroMeter({ e, recovery }) {
   const max = Math.max(e.crashLine, e.used, e.budget, 1) * 1.05;
   const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
   const over = e.used > e.budget;
+  const stMax = Math.max(steps || 0, allowance || 0, 1) * 1.1;
+  const stOver = allowance && steps > allowance;
   return (
     <div className="hm">
-      <div className="hm-row">
-        <div>
-          <div className="hm-big">{over ? 'Over budget' : show(left)}</div>
-          <div className="hm-cap">{over ? `Used ${show(e.used)} of ${show(e.budget)} ${word}` : `${word} left today`}</div>
+      {allowance && steps != null ? (
+        <div className="hm-g">
+          <div className="hm-g-top">
+            <span>Steps</span>
+            <b>{fmt(steps)}<small> of {fmt(allowance)}</small></b>
+          </div>
+          <div className="hm-track" role="img" aria-label={`${fmt(steps)} steps of a ${fmt(allowance)} step allowance`}>
+            <div className={`hm-fill ${stOver ? 'over' : ''}`} style={{ width: `${Math.min(100, (steps / stMax) * 100)}%` }} />
+            <div className="hm-tick" style={{ left: `${(allowance / stMax) * 100}%` }} />
+          </div>
+          <div className="hm-g-cap">{stOver ? `${fmt(steps - allowance)} over today’s step allowance` : `${fmt(allowance - steps)} steps left in today’s allowance`}</div>
         </div>
+      ) : null}
+      <div className="hm-g">
+        <div className="hm-g-top">
+          <span>Whole day</span>
+          <b>{over ? 'Over budget' : show(left)}{!over && <small> {word} left</small>}</b>
+        </div>
+        <div className="hm-track" role="img" aria-label={`Used ${show(e.used)} of ${show(e.budget)} ${word}`}>
+          <div className={`hm-fill ${over ? 'over' : ''}`} style={{ width: pct(e.used) }} />
+          <div className="hm-tick" style={{ left: pct(e.budget) }} />
+        </div>
+        <div className="hm-g-cap">Steps, heart rate and stress together: {show(e.used)} used of {show(e.budget)}</div>
       </div>
-      <div className="hm-track" role="img" aria-label={`Used ${show(e.used)} of ${show(e.budget)} ${word}`}>
-        <div className="hm-fill" style={{ width: pct(e.used) }} />
-        <div className="hm-tick" style={{ left: pct(e.budget) }} />
-      </div>
-      <div className="hm-legend"><span>Used {show(e.used)}</span><span>Budget {show(e.budget)}</span></div>
     </div>
   );
 }
@@ -218,14 +233,14 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
               </li>
             ))}
           </ol>
-          <HeroMeter e={energy} recovery={plan.recovery} />
+          <HeroMeter e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.restDay ? null : plan.budget} />
         </section>
       ) : (
         <section className={`status status-${s.level}`}>
           <div className="status-kicker">{s.level === 'building' ? 'Getting started' : 'Today'}</div>
           <h2>{s.title}</h2>
           <p>{s.advice}</p>
-          <HeroMeter e={energy} recovery={plan.recovery} />
+          <HeroMeter e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.restDay ? null : plan.budget} />
           {s.reasons.length > 0 && (
             <details className="hero-why">
               <summary>Why {s.level === 'green' ? 'a steady day' : s.level === 'building' ? 'this' : 'this status'}?</summary>
@@ -246,8 +261,8 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
       </button>
       {plan.tips.length > 0 && (
         <section className="card tip-card">
-          <div className="card-head"><h3>Today</h3><span className="muted small">Rest breaks: {plan.restTarget}</span></div>
-          <ul className="tips">{plan.tips.slice(0, 4).map((tip) => <li key={tip.id}>{tip.text}</li>)}</ul>
+          <div className="card-head"><h3>For today</h3><span className="muted small">Rest breaks: {plan.restTarget}</span></div>
+          <ul className="tips">{plan.tips.slice(0, 3).map((tip) => <li key={tip.id}>{tip.text}</li>)}</ul>
         </section>
       )}
 
