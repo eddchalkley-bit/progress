@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterOverDays } from '../lib/recovery.js';
 import { limitSummary, crashAfter } from '../lib/dayLimits.js';
 
@@ -60,14 +61,42 @@ export function BudgetWeekCard({ a, rows, reference }) {
           <p className="muted small">Crashes can lag by a day or two, so a good next day doesn’t mean it was free.</p>
         </div>
       )}
-      <p className="muted small">Figures are steps’ worth: your steps plus other movement, stress and mental effort. “Just over” is within 10% of a usual day and doesn’t count as over. Today’s row includes today’s status too.</p>
+      <p className="muted small">Figures are steps’ worth: your steps plus other movement, stress and mental effort. “Just over” is within 20% of a usual day and doesn’t count as over. Today’s row includes today’s status too.</p>
     </section>
   );
 }
 
 // 30 days: each bar is what you did, the tick is that morning's budget. Amber = over. Red dot = crash.
+function DayWhy({ r }) {
+  const p = r.parts;
+  const day = new Date(r.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  if (!p || r.did == null) return <div className="bm-why"><b>{day}</b><p className="muted small">No readings for this day.</p></div>;
+  const diff = r.limit != null ? r.did - r.limit : null;
+  const items = [
+    { k: 'Movement', v: p.movement, n: p.steps != null ? `${(p.steps).toLocaleString('en-GB')} steps plus other activity` : 'steps and other activity' },
+    { k: 'Heart rate above your ceiling', v: p.heart, n: p.hrMin != null ? `${Math.round(p.hrMin)} min` : '' },
+    { k: 'Stress and mental effort', v: p.stress, n: 'from your check-in' },
+  ].filter((x) => x.v >= 50);
+  const top = [...items].sort((x, y) => y.v - x.v)[0];
+  return (
+    <div className="bm-why" aria-live="polite">
+      <div className="bm-why-h"><b>{day}</b><span className={r.over ? 'over' : ''}>{diff == null ? '' : r.over ? `${r100(diff)} over` : diff > 0 ? 'just over' : 'within budget'}</span></div>
+      <p className="muted small">Did {r100(r.did)} against a budget of {r.limit != null ? r100(r.limit) : 'n/a'} steps’ worth.{top && r.over ? ` Mostly ${top.k.toLowerCase()}.` : ''}</p>
+      <ul className="bm-parts">
+        {items.map((x) => (
+          <li key={x.k}><span>{x.k}<small>{x.n}</small></span><b>{r100(x.v)}</b></li>
+        ))}
+        {p.rest >= 50 && <li><span>Rest credit<small>nap</small></span><b>−{r100(p.rest)}</b></li>}
+      </ul>
+      {p.carry != null && p.carry >= 50 && <p className="muted small">That morning’s budget was already {r100(p.carry)} lower, carried over from the two days before.</p>}
+    </div>
+  );
+}
+
 export function BudgetMonthCard({ a, rows, reference }) {
+  const [sel, setSel] = useState(null);
   if (!rows || !rows.some((r) => r.limit != null)) return null;
+  const selRow = rows.find((r) => r.date === sel);
   const sum = limitSummary(rows);
   const ca = crashAfter(a, rows);
   const MAX = Math.max(reference * 1.5, ...rows.map((r) => r.did ?? 0), ...rows.map((r) => r.limit ?? 0)) * 1.05;
@@ -79,22 +108,23 @@ export function BudgetMonthCard({ a, rows, reference }) {
       <div className="card-head"><h3>Your budget, day by day</h3><span className={`bal-verdict ${sum.tone}`}>{sum.verdict}</span></div>
       <div className="bm-chart" role="img" aria-label={`Last ${rows.length} days: what you did against each morning’s budget. Over budget on ${sum.over} of ${sum.total} days.`}>
         {rows.map((r) => (
-          <div key={r.date} className="bm-col">
+          <button key={r.date} type="button" className={`bm-col ${sel === r.date ? 'sel' : ''}`} onClick={() => setSel(sel === r.date ? null : r.date)} aria-pressed={sel === r.date} aria-label={`${fmtD(r.date)}: show what made up this day`}>
             <div className="bm-track">
               {r.did != null && <div className={`bm-bar ${r.over ? 'over' : ''} ${r.partial ? 'partial' : ''}`} style={{ height: pct(r.did) }} />}
               {r.limit != null && <div className="bm-tick" style={{ bottom: pct(r.limit) }} />}
             </div>
             <i className={`bm-dot ${r.crash ? 'on' : ''}`} />
-          </div>
+          </button>
         ))}
       </div>
       <div className="bm-axis muted small"><span>{fmtD(first.date)}</span><span>Today</span></div>
       <div className="bal-key muted small">
         <span><i className="k-bar" />What you did</span>
         <span><i className="k-lim" />That morning’s budget</span>
-        <span><i className="k-over" />Over</span>
+        <span><i className="k-over" />Clearly over</span>
         <span><i className="k-crash" />Crash</span>
       </div>
+      {selRow ? <DayWhy r={selRow} /> : <p className="muted small bm-hint">Tap a bar to see what made up that day.</p>}
       <p>{sum.text}</p>
       {ca.over.n > 0 && ca.ok.n > 0 && (
         <p>A crash followed <b>{ca.over.crash} of {ca.over.n}</b> over-budget days, and <b>{ca.ok.crash} of {ca.ok.n}</b> days within budget.</p>

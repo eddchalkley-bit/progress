@@ -1307,3 +1307,17 @@ body { background: radial-gradient(140% 52% at 50% -6%, var(--aura-wash) 0%, tra
 .me-am { background: var(--c-data); }
 .me-pm { background: var(--c-mental); }
 .bal-verdict.warn { background: color-mix(in srgb, var(--c-flag) 16%, var(--surface)); color: var(--c-flag); }
+
+/* Tap a bar: what made up that day */
+.bm-col { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; border-radius: 6px; }
+.bm-col.sel .bm-track { box-shadow: 0 0 0 2px var(--ink); }
+.bm-hint { margin: 6px 0 0; }
+.bm-why { margin-top: 10px; padding: 14px 16px; border-radius: 20px; background: var(--soft); display: grid; gap: 6px; }
+.bm-why p { margin: 0; }
+.bm-why-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.bm-why-h span { font-size: 13px; font-weight: 650; color: var(--muted); }
+.bm-why-h span.over { color: var(--c-flag); }
+.bm-parts { list-style: none; margin: 2px 0; padding: 0; display: grid; gap: 7px; }
+.bm-parts li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 14.5px; }
+.bm-parts small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; }
+.bm-parts b { font-family: var(--display); font-weight: 650; letter-spacing: -0.02em; }

@@ -12,7 +12,7 @@ import { median, percentile } from './analysis.js';
 export const ENERGY = {
   kcalPerEU: 10,
   stepsPerEU: 250,          // fallback when active energy hasn't synced
-  euPerMinAboveCeiling: 0.5,
+  euPerMinAboveCeiling: 0.25, // was 0.5: ordinary sitting and eating can lift you over resting+15, so a minute counts for less
   euPerCheckinPoint: 4,     // stress / mental 0–3 each
   carry1: 0.5,              // share of yesterday's load still counting today
   carry2: 0.25,             // share of the day before

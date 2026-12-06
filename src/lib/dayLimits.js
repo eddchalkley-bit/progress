@@ -51,19 +51,20 @@ export function budgetHistory(a, m, n = 7) {
   if (!m.spu || !m.reference) return null;
   const k = { ...ENERGY, napVerdict: m.sleep.nap.verdict };
   const t = a.days.length - 1;
-  const grace = m.reference * 0.1;            // within 10% of a usual day over the budget is "just over", not over
+  const grace = m.reference * 0.2;            // over only counts when clearly past it: more than a fifth of a usual day above the budget
   const rows = [];
   for (let i = Math.max(0, t - n + 1); i <= t; i++) {
     const d = a.days[i];
     const load = dayLoad(d, k);
-    let budget = null, used = load.has ? load.total : null;
+    let budget = null, carry = null, used = load.has ? load.total : null;
     if (i === t) {
       budget = m.energy.ready ? m.energy.budget : null;
+      carry = m.energy.ready ? m.energy.carry : null;
       used = m.energy.ready ? m.energy.used : used;
     } else {
       const view = viewAt(a, i);
       const e = energyBudget(view, 1, null, analyseSleep(view).potential, undefined, m.sleep.nap.verdict);
-      if (e.ready) budget = e.budget;
+      if (e.ready) { budget = e.budget; carry = e.carry; }
     }
     let did = used != null ? used * m.spu : null;
     if (i !== t && d.steps != null && (did == null || d.steps > did)) did = d.steps; // steps never count for less than themselves
@@ -72,6 +73,11 @@ export function budgetHistory(a, m, n = 7) {
       idx: i, date: d.date, did, exertion: did, limit,
       over: did != null && limit != null ? did > limit + grace : null,
       partial: i === t, crash: Boolean(a.crashes.flags[i]),
+      // What the day was made of, in steps' worth, so a tap on a bar can say what drove it.
+      parts: load.has ? {
+        movement: did != null ? Math.max(load.physical * m.spu, did - (load.hrStress + load.checkinStress - load.rest) * m.spu) : load.physical * m.spu, heart: load.hrStress * m.spu, stress: load.checkinStress * m.spu, rest: load.rest * m.spu,
+        steps: d.steps ?? null, hrMin: d.hr_above_min ?? null, carry: carry != null ? carry * m.spu : null,
+      } : null,
     });
   }
   return rows;
