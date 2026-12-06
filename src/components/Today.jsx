@@ -62,48 +62,42 @@ function HeroMeter({ e, recovery, steps = null, allowance = null }) {
   const k = e.stepsPerUnit;
   const show = (u) => (k ? fmt(Math.round((u * k) / 100) * 100) : fmt(u));
   const word = k ? 'steps’ worth' : 'energy units';
-  if (e.restDay || recovery?.active) {
-    const left = e.essentials - e.used;
-    return (
-      <div className="hm">
-        <div className="hm-big">Rest day</div>
-        <div className="hm-cap">{left >= 0
-          ? `Essentials only: ${show(left)} ${word} left for eating, washing and the basics.`
-          : `A little past the essentials (${show(e.used)} used). Rest where you can.`}</div>
-      </div>
-    );
-  }
-  const left = e.budget - e.used;
-  const max = Math.max(e.crashLine, e.used, e.budget, 1) * 1.05;
+  // On a rest or recovery day the limit is the essentials, not the full budget.
+  const rest = !!(e.restDay || recovery?.active);
+  const cap = rest ? e.essentials : e.budget;
+  const stepCap = rest ? (k ? Math.round((e.essentials * k) / 100) * 100 : null) : allowance;
+  const left = cap - e.used;
+  const over = e.used > cap;
+  const max = rest ? Math.max(cap, e.used, 1) * 1.1 : Math.max(e.crashLine, e.used, e.budget, 1) * 1.05;
   const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
-  const over = e.used > e.budget;
-  const stMax = Math.max(steps || 0, allowance || 0, 1) * 1.1;
-  const stOver = allowance && steps > allowance;
+  const stMax = Math.max(steps || 0, stepCap || 0, 1) * 1.1;
+  const stOver = stepCap && steps > stepCap;
+  const stLabel = rest ? 'essentials' : 'allowance';
   return (
     <div className="hm">
-      {allowance && steps != null ? (
+      {stepCap && steps != null ? (
         <div className="hm-g">
           <div className="hm-g-top">
             <span>Steps</span>
-            <b>{fmt(steps)}<small> of {fmt(allowance)}</small></b>
+            <b>{fmt(steps)}<small> of {fmt(stepCap)}</small></b>
           </div>
-          <div className="hm-track" role="img" aria-label={`${fmt(steps)} steps of a ${fmt(allowance)} step allowance`}>
+          <div className="hm-track" role="img" aria-label={`${fmt(steps)} steps of ${fmt(stepCap)}`}>
             <div className={`hm-fill ${stOver ? 'over' : ''}`} style={{ width: `${Math.min(100, (steps / stMax) * 100)}%` }} />
-            <div className="hm-tick" style={{ left: `${(allowance / stMax) * 100}%` }} />
+            <div className="hm-tick" style={{ left: `${(stepCap / stMax) * 100}%` }} />
           </div>
-          <div className="hm-g-cap">{stOver ? `${fmt(steps - allowance)} over today’s step allowance` : `${fmt(allowance - steps)} steps left in today’s allowance`}</div>
+          <div className="hm-g-cap">{stOver ? `${fmt(steps - stepCap)} over today’s step ${stLabel}` : `${fmt(stepCap - steps)} steps left in today’s ${stLabel}`}</div>
         </div>
       ) : null}
       <div className="hm-g">
         <div className="hm-g-top">
           <span>Whole day</span>
-          <b>{over ? 'Over budget' : show(left)}{!over && <small> {word} left</small>}</b>
+          <b>{over ? (rest ? 'Past essentials' : 'Over budget') : show(left)}{!over && <small> {word} left</small>}</b>
         </div>
-        <div className="hm-track" role="img" aria-label={`Used ${show(e.used)} of ${show(e.budget)} ${word}`}>
+        <div className="hm-track" role="img" aria-label={`Used ${show(e.used)} of ${show(cap)} ${word}`}>
           <div className={`hm-fill ${over ? 'over' : ''}`} style={{ width: pct(e.used) }} />
-          <div className="hm-tick" style={{ left: pct(e.budget) }} />
+          <div className="hm-tick" style={{ left: pct(cap) }} />
         </div>
-        <div className="hm-g-cap">Steps, heart rate and stress together: {show(e.used)} used of {show(e.budget)}</div>
+        <div className="hm-g-cap">{rest ? `Essentials only (eating, washing, the basics): ${show(e.used)} used of ${show(cap)}` : `Steps, heart rate and stress together: ${show(e.used)} used of ${show(cap)}`}</div>
       </div>
     </div>
   );
@@ -233,14 +227,14 @@ export default function Today({ a, data, onCheckIn, onRefresh, loading, onTag, o
               </li>
             ))}
           </ol>
-          <HeroMeter e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.restDay ? null : plan.budget} />
+          <HeroMeter e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.budget} />
         </section>
       ) : (
         <section className={`status status-${s.level}`}>
           <div className="status-kicker">{s.level === 'building' ? 'Getting started' : 'Today'}</div>
           <h2>{s.title}</h2>
           <p>{s.advice}</p>
-          <HeroMeter e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.restDay ? null : plan.budget} />
+          <HeroMeter e={energy} recovery={plan.recovery} steps={t.steps} allowance={plan.budget} />
           {s.reasons.length > 0 && (
             <details className="hero-why">
               <summary>Why {s.level === 'green' ? 'a steady day' : s.level === 'building' ? 'this' : 'this status'}?</summary>
