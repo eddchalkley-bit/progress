@@ -4,6 +4,7 @@ import { localDate, DEFAULT_TZ } from './time.js';
 export const TAGS = [
   { id: 'social', label: 'Social', idea: 'Keep visits and calls shorter, sit down while talking, and plan quiet time afterwards.' },
   { id: 'screens', label: 'Screens', idea: 'Take a screen break every 20–30 minutes and avoid scrolling in bed.' },
+  { id: 'tv', label: 'TV', idea: 'Watch in short stretches, lie or recline rather than sit upright, and take the sound or brightness down. Fast, loud or tense shows can lift your heart rate.' },
   { id: 'driving', label: 'Driving', idea: 'Keep trips short, break longer journeys, and be a passenger where you can.' },
   { id: 'walking', label: 'Walking / moving', idea: 'Shorter trips with a sit-down halfway. Stop before your heart rate climbs.' },
   { id: 'training', label: 'Training', idea: 'Keep sessions short and well under your heart-rate ceiling, with a proper rest between sets and afterwards.' },
@@ -28,7 +29,8 @@ export function normaliseTag(raw) {
   if (/train|gym|workout|run|jog|cycl|swim/.test(s)) return 'training';
   if (/cook|kitchen|bak|meal prep/.test(s)) return 'cooking';
   if (/garden|plant|mow|weed|digging|lawn/.test(s)) return 'gardening';
-  if (/phone|tv|laptop|computer|screen/.test(s)) return 'screens';
+  if (/\btv\b|telly|television|netflix|film|movie/.test(s)) return 'tv';
+  if (/phone|laptop|computer|screen/.test(s)) return 'screens';
   if (/car|drive/.test(s)) return 'driving';
   return 'other';
 }
