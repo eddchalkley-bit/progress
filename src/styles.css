@@ -1253,3 +1253,57 @@ body { background: radial-gradient(140% 52% at 50% -6%, var(--aura-wash) 0%, tra
 .demo-banner b, .demo-banner a, .link-btn, a.link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 .segmented button.on, .segmented [aria-checked="true"] { color: var(--ink); font-weight: 700; }
 .num-pick button.on { background: var(--ink); color: var(--bg); }
+
+/* =====================================================================
+   Charts, rebranded. Three data colours, validated for colour-blind separation in light and
+   dark: teal = your data, coral = flagged (above or below your usual), pink = mental load.
+   Green / amber / red stay reserved for status words and pills.
+   ===================================================================== */
+:root { --c-data: #0494AC; --c-flag: #E8603C; --c-mental: #C23B96; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-data: #16A0B0; --c-flag: #E5603F; --c-mental: #C4469A; } }
+:root[data-theme="dark"] { --c-data: #16A0B0; --c-flag: #E5603F; --c-mental: #C4469A; }
+:root {
+  --accent-2: var(--c-data); --violet: var(--c-mental); --lilac: var(--c-mental);
+  --on: color-mix(in srgb, var(--c-data) 62%, var(--surface));
+  --bar: color-mix(in srgb, var(--c-data) 30%, var(--surface));
+  --band: color-mix(in srgb, var(--c-data) 13%, var(--surface));
+}
+.tr-bar { transition: opacity .2s; }
+.tr-bar.on, .trend .bar.on { fill: var(--c-data); }
+.tr-bar.warn { fill: var(--c-flag); }
+.tr-band { fill: var(--c-data); opacity: 0.12; }
+.tr-crash, .trend .crashband { fill: var(--c-flag); opacity: 0.11; }
+.tr-target { stroke: var(--ink); stroke-width: 1.75; opacity: 0.85; }
+.tr-grid { stroke: var(--line); stroke-dasharray: 1 5; stroke-linecap: round; }
+.tr-base { stroke: color-mix(in srgb, var(--ink) 18%, transparent); }
+.tr-tick { font-family: var(--body); font-weight: 500; }
+.tr-last { font-family: var(--display); font-weight: 650; color: var(--ink); letter-spacing: -0.02em; }
+.trend .symline, .trend .symdot { stroke: var(--c-data); }
+.trend .bar { fill: var(--bar); }
+.sl-week .b.ok { fill: var(--on); }
+.sl-week .b.last.ok { fill: var(--c-data); }
+.sl-week .b.short { fill: var(--c-flag); opacity: 0.85; }
+.sl-week .b.last.short { opacity: 1; }
+.sl-week-key .k-ok { background: var(--c-data); }
+.sl-week-key .k-short { background: var(--c-flag); }
+.t-bar.on { fill: var(--on); }
+.t-dot.on { fill: var(--c-data); }
+.t-line { stroke: var(--c-data); opacity: 0.5; }
+.t-pill.on { background: var(--band); color: var(--c-data); }
+.bal-fill { background: var(--c-data); opacity: 0.6; }
+.bal-fill.over { background: var(--c-flag); opacity: 0.95; }
+.en-fill-stress { background: var(--c-mental); }
+.zb-z.ok { background: color-mix(in srgb, var(--c-data) 38%, var(--surface)); }
+.zb-key i.ok { background: color-mix(in srgb, var(--c-data) 60%, var(--surface)); }
+
+/* Dark mode sets its own accent tokens with higher specificity, so repeat the chart mapping there */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent-2: var(--c-data); --violet: var(--c-mental); --lilac: var(--c-mental);
+  --on: color-mix(in srgb, var(--c-data) 62%, var(--surface)); --bar: color-mix(in srgb, var(--c-data) 30%, var(--surface)); --band: color-mix(in srgb, var(--c-data) 16%, var(--surface)); } }
+:root[data-theme="dark"] { --accent-2: var(--c-data); --violet: var(--c-mental); --lilac: var(--c-mental);
+  --on: color-mix(in srgb, var(--c-data) 62%, var(--surface)); --bar: color-mix(in srgb, var(--c-data) 30%, var(--surface)); --band: color-mix(in srgb, var(--c-data) 16%, var(--surface)); }
+.bal-fill.over, .bal-h-fill.over, .bm-bar.over { background: var(--c-flag); }
+.bal-key .k-over, .k-over { background: var(--c-flag); }
+.k-bar { background: var(--c-data); opacity: 1; }
+.me-am { background: var(--c-data); }
+.me-pm { background: var(--c-mental); }
+.bal-verdict.warn { background: color-mix(in srgb, var(--c-flag) 16%, var(--surface)); color: var(--c-flag); }
