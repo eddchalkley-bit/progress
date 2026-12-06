@@ -5,6 +5,8 @@ import { fetchData, saveCheckin, refreshResearch, reviewResearch, tagSpike, getT
 import { isNative, syncHealth, connectHealth, lastNativeSync } from './lib/native.js';
 import { localDate } from './lib/time.js';
 import { startReveal } from './lib/reveal.js';
+import { todayModel } from './lib/dayLimits.js';
+import { auraFor } from './lib/aura.js';
 import Today from './components/Today.jsx';
 import LogView from './components/LogView.jsx';
 import Insights from './components/Insights.jsx';
@@ -91,6 +93,15 @@ export default function App() {
   }, [load, demo]);
 
   const analysis = useMemo(() => (data ? analyse(data, today) : null), [data, today]);
+  // The app's colour follows today's energy, and glides when new readings arrive.
+  useEffect(() => {
+    let m = null;
+    try { m = analysis ? todayModel(analysis) : null; } catch { /* keep the neutral colour */ }
+    const { color, key } = auraFor(m?.energy, m?.plan?.recovery);
+    const root = document.documentElement;
+    root.style.setProperty('--aura', color);
+    root.dataset.aura = key;
+  }, [analysis]);
   // First thing in the morning, open straight onto the morning check-in until it is done.
   const prompted = useRef(false);
   useEffect(() => {

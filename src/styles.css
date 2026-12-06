@@ -1164,3 +1164,92 @@ body { background: linear-gradient(180deg, var(--wash) 0, var(--bg) 360px) no-re
 .checkin-cta.done .chev { background: var(--soft); color: var(--muted); }
 .tips li { line-height: 1.45; }
 .save-bar .primary:disabled { opacity: 1; background: var(--soft); color: var(--muted); box-shadow: 0 0 0 1px var(--line), 0 8px 18px -8px rgba(15,30,61,0.3); }
+
+/* =====================================================================
+   v5 "Daylight ring" rebrand
+   One living colour (--aura) follows how much energy is left today and glides as readings
+   arrive. Everything else is calm: ink, white, soft tints. New type: Sora + Figtree.
+   ===================================================================== */
+@property --aura { syntax: '<color>'; inherits: true; initial-value: rgb(150, 184, 230); }
+:root {
+  --aura: rgb(150, 184, 230);
+  transition: --aura 1.6s ease;
+  --display: "Sora", "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --body: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --bg: #F6F7FB; --ink: #0D1A33; --muted: #566280; --line: #E3E7F0; --soft: #ECEFF6;
+  --radius: 28px; --radius-sm: 18px;
+  --aura-wash: color-mix(in srgb, var(--aura) 11%, var(--bg));
+  --aura-soft: color-mix(in srgb, var(--aura) 50%, #fff);
+  --shadow: 0 1px 1px rgba(13,26,51,0.04), 0 14px 30px -18px rgba(13,26,51,0.28);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0A0F1F; --ink: #EAF0FF; --muted: #98A6C8; --line: #222C47; --soft: #1A2340; --aura-wash: color-mix(in srgb, var(--aura) 8%, var(--bg)); } }
+:root[data-theme="dark"] { --bg: #0A0F1F; --ink: #EAF0FF; --muted: #98A6C8; --line: #222C47; --soft: #1A2340; --aura-wash: color-mix(in srgb, var(--aura) 8%, var(--bg)); }
+
+body { background: radial-gradient(140% 52% at 50% -6%, var(--aura-wash) 0%, transparent 78%) no-repeat, var(--bg); }
+.page-title h1 { font-family: var(--display); font-size: 34px; letter-spacing: -0.035em; }
+.wordmark { font-family: var(--display); font-weight: 700; letter-spacing: -0.03em; }
+
+/* Cards: no outlines, soft lift */
+.card, .g-tile, .signal, .more { border: 0; }
+.card { padding: 22px; }
+
+/* The status panel is the colour of your day */
+.status, .status.status-amber, .status.status-red, .status.status-recovery, .status.status-building, .status.status-green {
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--aura) 40%, #fff) 0%, transparent 70%),
+    var(--aura);
+  --hero-ink: #0D1A33; --hero-muted: rgba(13,26,51,0.76); --hero-line: rgba(13,26,51,0.18);
+  color: var(--hero-ink);
+  border-radius: 38px; padding: 22px 20px 20px; text-align: center;
+  box-shadow: 0 24px 40px -26px var(--aura);
+}
+.status h2 { font-size: 30px; letter-spacing: -0.035em; margin: 12px 0 6px; }
+.status p { font-size: 15.5px; max-width: 30ch; margin: 0 auto; }
+.status-kicker, .status-amber .status-kicker { display: flex; width: fit-content; margin: 0 auto; background: rgba(13,26,51,0.1); font-weight: 650; }
+.status-kicker::before { background: #0D1A33; }
+.hero-why { text-align: left; }
+.hero-why summary { background: rgba(255,255,255,0.4); color: var(--hero-ink); }
+.status .reasons li, .hero-why li { color: var(--hero-ink); }
+
+/* Rings */
+.hm { margin-top: 6px; display: block; }
+.rg { position: relative; width: min(80%, 290px); margin: 14px auto 8px; aspect-ratio: 1; }
+.rg svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.rg-track { stroke: rgba(13,26,51,0.13); }
+.rg-arc { transition: stroke-dasharray 1.4s cubic-bezier(.3,.8,.3,1); }
+.rg-arc.day { stroke: #0D1A33; }
+.rg-arc.steps { stroke: #fff; }
+.rg-arc.lap2.day { stroke: #fff; }
+.rg-arc.lap2.steps { stroke: #0D1A33; }
+.rg-centre { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 0 26%; }
+.rg-num { font-family: var(--display); font-weight: 700; font-size: 34px; letter-spacing: -0.04em; line-height: 1; color: var(--hero-ink); }
+.rg-cap { font-size: 12.5px; line-height: 1.2; color: var(--hero-muted); margin-top: 4px; }
+.rg-key { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; text-align: left; }
+.rg-key li { display: grid; grid-template-columns: 14px 1fr auto; gap: 1px 10px; align-items: baseline; background: rgba(255,255,255,0.38); border-radius: 20px; padding: 12px 15px; }
+.rg-key i { width: 14px; height: 14px; border-radius: 50%; align-self: center; grid-row: 1; }
+.rg-key i.day { background: #0D1A33; }
+.rg-key i.steps { background: #fff; box-shadow: inset 0 0 0 2px #0D1A33; }
+.rg-key .k { font-weight: 650; font-size: 15px; }
+.rg-key .v { font-size: 14px; color: var(--hero-muted); text-align: right; white-space: nowrap; }
+.rg-key .v b { font-family: var(--display); font-size: 17px; color: var(--hero-ink); letter-spacing: -0.02em; }
+.rg-key .n { grid-column: 2 / 4; font-size: 13px; color: var(--hero-muted); }
+.hm-big { font-size: 38px; text-align: center; }
+.hm-cap { text-align: center; }
+
+/* Controls are ink, so the colour is saved for your energy */
+.primary { background: var(--ink); color: var(--bg); border-radius: 999px; box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--aura) 80%, #000); }
+.save-bar .primary:disabled { background: var(--soft); color: var(--muted); }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.checkin-cta:not(.done) { border: 2px solid var(--ink); }
+.checkin-cta .chev, .checkin-cta:not(.done) .chev { background: var(--ink); color: var(--bg); }
+.checkin-cta.done .chev { background: var(--soft); color: var(--muted); }
+.tabbar { box-shadow: 0 16px 34px -12px color-mix(in srgb, var(--aura) 75%, rgba(13,26,51,0.5)); }
+.tab.active { color: var(--ink); }
+.tab.active .tab-ico { background: var(--aura); color: #0D1A33; }
+.sync .dot.fresh { background: var(--green); }
+
+/* Chrome that used to be blue is now ink; blue stays only as a chart/data colour */
+.demo-banner { background: var(--soft); }
+.demo-banner b, .demo-banner a, .link-btn, a.link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.segmented button.on, .segmented [aria-checked="true"] { color: var(--ink); font-weight: 700; }
+.num-pick button.on { background: var(--ink); color: var(--bg); }

@@ -6,6 +6,7 @@ import PageHeader from './PageHeader.jsx';
 import { noticings } from '../lib/suggestions.js';
 import { SpikesCard } from './Spikes.jsx';
 import { RecoveryCard, BalanceCard } from './Recovery.jsx';
+import Rings from './Rings.jsx';
 import EnergyCard from './EnergyCard.jsx';
 import SleepCard from './SleepCard.jsx';
 import NapCard from './NapCard.jsx';
@@ -68,37 +69,31 @@ function HeroMeter({ e, recovery, steps = null, allowance = null }) {
   const stepCap = rest ? (k ? Math.round((e.essentials * k) / 100) * 100 : null) : allowance;
   const left = cap - e.used;
   const over = e.used > cap;
-  const max = rest ? Math.max(cap, e.used, 1) * 1.1 : Math.max(e.crashLine, e.used, e.budget, 1) * 1.05;
-  const pct = (v) => `${Math.min(100, (v / max) * 100)}%`;
-  const stMax = Math.max(steps || 0, stepCap || 0, 1) * 1.1;
   const stOver = stepCap && steps > stepCap;
   const stLabel = rest ? 'essentials' : 'allowance';
+  const hasSteps = stepCap && steps != null;
   return (
     <div className="hm">
-      {stepCap && steps != null ? (
-        <div className="hm-g">
-          <div className="hm-g-top">
-            <span>Steps</span>
-            <b>{fmt(steps)}<small> of {fmt(stepCap)}</small></b>
-          </div>
-          <div className="hm-track" role="img" aria-label={`${fmt(steps)} steps of ${fmt(stepCap)}`}>
-            <div className={`hm-fill ${stOver ? 'over' : ''}`} style={{ width: `${Math.min(100, (steps / stMax) * 100)}%` }} />
-            <div className="hm-tick" style={{ left: `${(stepCap / stMax) * 100}%` }} />
-          </div>
-          <div className="hm-g-cap">{stOver ? `${fmt(steps - stepCap)} over today’s step ${stLabel}` : `${fmt(stepCap - steps)} steps left in today’s ${stLabel}`}</div>
-        </div>
-      ) : null}
-      <div className="hm-g">
-        <div className="hm-g-top">
-          <span>Whole day</span>
-          <b>{over ? (rest ? 'Past essentials' : 'Over budget') : show(left)}{!over && <small> {word} left</small>}</b>
-        </div>
-        <div className="hm-track" role="img" aria-label={`Used ${show(e.used)} of ${show(cap)} ${word}`}>
-          <div className={`hm-fill ${over ? 'over' : ''}`} style={{ width: pct(e.used) }} />
-          <div className="hm-tick" style={{ left: pct(cap) }} />
-        </div>
-        <div className="hm-g-cap">{rest ? `Essentials only (eating, washing, the basics): ${show(e.used)} used of ${show(cap)}` : `Steps, heart rate and stress together: ${show(e.used)} used of ${show(cap)}`}</div>
-      </div>
+      <Rings day={cap ? e.used / cap : 0} steps={hasSteps ? steps / stepCap : null} label={`Whole day: ${show(e.used)} of ${show(cap)} ${word}.${hasSteps ? ` Steps: ${fmt(steps)} of ${fmt(stepCap)}.` : ''}`}>
+        <div className="rg-num">{over ? 'Over' : show(left)}</div>
+        <div className="rg-cap">{over ? (rest ? 'past essentials' : 'over budget') : `${word} left`}</div>
+      </Rings>
+      <ul className="rg-key">
+        <li>
+          <i className="day" />
+          <span className="k">Whole day</span>
+          <span className="v"><b>{show(e.used)}</b> of {show(cap)}</span>
+          <span className="n">{rest ? 'Essentials only: eating, washing, the basics' : 'Steps, heart rate and stress together'}</span>
+        </li>
+        {hasSteps && (
+          <li>
+            <i className="steps" />
+            <span className="k">Steps</span>
+            <span className="v"><b>{fmt(steps)}</b> of {fmt(stepCap)}</span>
+            <span className="n">{stOver ? `${fmt(steps - stepCap)} over today’s step ${stLabel}` : `${fmt(stepCap - steps)} left in today’s step ${stLabel}`}</span>
+          </li>
+        )}
+      </ul>
     </div>
   );
 }
